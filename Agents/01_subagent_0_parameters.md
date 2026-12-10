@@ -67,16 +67,27 @@ Each φ is the height above the ground of a contact point.
 ## Tasks
 1. **Board.** A street deck about 0.80 m long, slightly **narrower** than the usual 0.20 m: `b ≈ 0.18 m`. Scale `M_B` with width (about 1.2 kg). Keep `w ≈ 0.012`, `l1 ≈ 0.21`, `l3 ≈ 0.08`, `h2 ≈ 0.055`, `d ≈ 0.054`, `theta_T ≈ -0.30`. Use `M_T ≈ 0.35` and `M_w ≈ 0.2`.
 2. **Foot 2.** `M_foot ≈ 3–8 kg`, `w_f ≈ 0.10`, `h_f ≈ 0.08`.
-3. **Initial board state.** The board starts elevated, with the lowest wheel about 5–15 cm above the ground. It may start with a small tail-down tilt (`theta_A0 > 0`) if that helps the tail land first. Board velocities are 0 or small.
-4. **Forcing.** Choose `F_peak` and `t_push` so that the **first ground contact is a tail point (id 5, 6 or 7)**, not a wheel. Keep `F_peak` at or below about 2× body weight (~1600 N).
-5. **Foot 2 start.** Start foot 2 well above the deck, roughly 0.2–0.5 m, with a forward `xdot_B0` so that it **lands on the deck after the tail strike**. It must still be over the board when it gets there.
-6. **Timing.** `t0 = 0`, `tf ≈ 1.0–1.5 s`, `dt = 5e-4`.
-7. **One check script, `param_check.py`.** Integrate the board and the foot in free flight with the push and gravity, using no contacts: Newton's law for the COM, `I_zz·θ̈ = (r_T1 × F)_z` for rotation, and simple Euler steps. It should report:
-   - the first ground contact id and its time, which must be 5–7
-   - the time at which foot 2 first reaches the deck top, which must come after that, and its x at that moment, which must be within ±l2 of x_A
-   - a plot of the board and foot at t = 0 and at the tail strike, saved to `plots/param_geometry.png`
+3. **Initial board state.** The board starts elevated, with the lowest wheel about 5–15 cm above the ground. Start it **already tilted tail-down** (`theta_A0 > 0`, up to about 0.5 rad), so that a gentle push is enough for the tail to land first. Board velocities are 0 or small.
+4. **Forcing: a gentle pop.** Choose `F_peak` and `t_push` so that:
+   - the **first ground contact is a tail point (id 5, 6 or 7)**, not a wheel
+   - the board spins slowly at the strike: `abs(thetadot_A) ≤ about 10 rad/s` (the previous tuning gave about 50 rad/s and flipped the board)
+   - the push has ended by the strike (`t_strike ≥ t_push`), so the tail doesn't strike twice under the push
 
-   Adjust the parameters until all three pass.
+   Prefer a larger starting tilt and a small force over a large force.
+5. **Foot 2 timing.**
+   - Start foot 2 above the deck with a forward `xdot_B0`, so that it **lands on the deck after the pop, near the top of the board's rise**, when the board is slow and close to level (`abs(theta_A) ≲ 0.3 rad`, `abs(thetadot_A) ≲ 5 rad/s`).
+   - It should land over the middle of the deck (within ±0.6·l2 of x_A), so that it can rest and slide there. Foot–board impacts are plastic.
+6. **Timing.** `t0 = 0`, `tf ≈ 1.0–1.5 s`, `dt = 5e-4`. `tf` should cover the landing of the board after the pop.
+7. **One check script, `param_check.py`.** Simulate the board and foot with the push and gravity: Newton's law for the COM, `I_zz·θ̈ = (r_T1 × F)_z` for rotation, and simple Euler or RK4 steps.
+   - Apply **one elastic tail impact** at the first ground contact. With `M = diag(M_tot, M_tot, I_zz)` and `J = ∂φ/∂(x_A, y_A, theta_A)` by finite differences, use `v⁺ = v⁻ − 2 (J v⁻)/(J M⁻¹ Jᵀ) M⁻¹ Jᵀ`.
+   - Then continue in free flight, with no other contacts, until foot 2 reaches the deck top.
+
+   The script should report:
+   - the first ground contact id and time, which must be 5–7, plus `thetadot_A` at the strike and whether the push had ended
+   - when foot 2 reaches the deck top, its x relative to x_A, and `theta_A`, `thetadot_A` at that moment
+   - a plot of the board and foot at t = 0, at the strike and at the foot landing, saved to `plots/param_geometry.png`
+
+   Adjust the parameters until every target in tasks 3–5 passes.
 
 ## Outputs
 - **`param.csv`**: header `name,value`, one scalar per row, SI units. It holds:
@@ -85,4 +96,4 @@ Each φ is the height above the ground of a contact point.
   - `t0, tf, dt`
   - `x_A0, y_A0, theta_A0, x_B0, y_B0`
   - `xdot_A0, ydot_A0, thetadot_A0, xdot_B0, ydot_B0`
-- **`notes/param_notes.md`**: a short table of the values, the tail-strike time and the foot landing time. Keep it under 40 lines.
+- **`notes/param_notes.md`**: a short table of the values, the tail-strike time and spin, and the foot landing time and board state at landing. Keep it under 40 lines.
