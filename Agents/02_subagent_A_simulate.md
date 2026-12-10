@@ -5,7 +5,7 @@ This brief is self-contained. You do not need any other file in `Agents/`.
 ## Inputs
 - This brief: the full model you implement is below.
 - `param.csv` (written by Subagent 0). Load all values from it by name and hard-code nothing.
-- `param_notes.md` (also from Subagent 0): read it for any geometry sign decision already made, such as the sign of `theta_T`.
+- `notes/param_notes.md` (also from Subagent 0): read it for any geometry sign decision already made, such as the sign of `theta_T`.
 - **The existing sample code in `skate.ipynb`.** Read it before writing anything. Reuse its helper functions, simulation/integrator pattern and style where they exist, and keep its structure. Add cells rather than deleting the sample code, unless it conflicts.
 
 ## Project context
@@ -16,7 +16,7 @@ ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slid
 - Gravity `g` points in −y. The ground is the line y = 0 in the world frame {s}. Every impact is **elastic**.
 - Configuration: `q = [x_A, y_A, theta_A, x_B, y_B]` (5 DOF). `x_A, y_A, theta_A` is the pose of board frame {A} (the board COM) in {s}; `x_B, y_B` is the center of the foot block in {s}.
 
-Some items come from handwritten notes. Where this brief says **VERIFY**, check numerically (plot the frames) before relying on it, and record your decision in a markdown cell **and** in `model_notes.md` (see Outputs). Later agents cannot see your notebook; `model_notes.md` is how they learn what you decided.
+Some items come from handwritten notes. Where this brief says **VERIFY**, check numerically (plot the frames) before relying on it, and record your decision in a markdown cell **and** in `notes/model_notes.md` (see Outputs). Later agents cannot see your notebook; `notes/model_notes.md` is how they learn what you decided.
 
 ## Model
 
@@ -194,7 +194,7 @@ Symbolic solving and a fine-`dt` simulation with 16 impact checks per step can b
   - re-evaluating all 16 φ symbolically instead of through the lambdified functions
   - a chattering impact
 - **Running the notebook headless:** your shell tool may time out before the notebook finishes. Run it with `jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 skate.ipynb`, or in the background, rather than in a short foreground call.
-- **Report** in `model_notes.md` (see Outputs), and in the section 8 summary:
+- **Report** in `notes/model_notes.md` (see Outputs), and in the section 8 summary:
   - the wall time of the symbolic setup and of the simulation
   - whether the run timed out, and the last simulated `t` if so
   - any fallback used
@@ -215,7 +215,7 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 - `F` is the foot-1 force applied at that time step.
 - `impact_id` is 0 when there is no impact on that step and 1–16 when an impact update was applied on that step.
 
-### `model_notes.md`
+### `notes/model_notes.md`
 A short file for the downstream agents (validation and animation), who build the geometry and energies themselves from their own briefs and cannot read your notebook. List the **final** form of every item you checked or changed:
 - `g_Aw1`, `g_Aw2`, `g_AT1`, `g_AT2` as used, and the sign of `theta_T`
 - the h1/COM convention and the `I_zz` formula as used
@@ -228,7 +228,7 @@ Decisions only: no code.
 ## Deliverables
 - `skate.ipynb`, which runs top to bottom without errors
 - `traj.csv`
-- `model_notes.md`
+- `notes/model_notes.md`
 - A markdown cell in the notebook listing every deviation from this brief (particularly the VERIFY items) and the reason
 
 ## Quick self-checks before handing off

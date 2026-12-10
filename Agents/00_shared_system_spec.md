@@ -172,10 +172,10 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 - `F` is the foot-1 force applied at that time step.
 - `impact_id` is 0 when there is no impact on that step and 1–16 when an impact update was applied on that step.
 
-### `param_notes.md`, written by Subagent 0
+### `notes/param_notes.md`, written by Subagent 0
 Each value with a justification, the sanity-check output, and any geometry/sign decision (e.g. the sign of `theta_T`). Read by Subagent A.
 
-### `model_notes.md`, written by Subagent A
+### `notes/model_notes.md`, written by Subagent A
 Starts with a **Run status** line: `COMPLETE` or `TIMED OUT at t = …` (simulation wall-time limit 300 s, symbolic-step limit 120 s), with the wall times and any fallback used. Then the final form of every VERIFY item and every other deviation from the spec: decisions only, no code. Read by Subagents B and C, who otherwise rebuild the geometry from their own briefs and cannot see `skate.ipynb`.
 
 ## 10. Execution order
@@ -190,9 +190,9 @@ The orchestrator (elephant) holds this spec and the run history. Each subagent (
 
 | Brief | Spec sections inlined | Reads | Writes |
 |---|---|---|---|
-| `01_subagent_0_parameters.md` | §1, §2, §3, §4, §6 (forcing), §8 (φ, no impact laws), §9 param.csv | none | `param.csv`, `param_notes.md` |
-| `02_subagent_A_simulate.md` | §1–§8 in full, §9 | `param.csv`, `param_notes.md`, `skate.ipynb` sample | `skate.ipynb`, `traj.csv`, `model_notes.md` |
-| `03_subagent_B_validate.md` | §1–§6, §8 ground φ1–φ10 only, §9 traj.csv | `param.csv`, `traj.csv`, `model_notes.md` (not `skate.ipynb`) | `validate.ipynb`, `plots/validate_*.png` |
-| `04_subagent_C_animate.md` | §1, §2, §3, §8 contact points and impact ids, §9 traj.csv | `param.csv`, `traj.csv`, `model_notes.md`, `animate.ipynb` sample | `animate.ipynb`, `plots/*` |
+| `01_subagent_0_parameters.md` | §1, §2, §3, §4, §6 (forcing), §8 (φ, no impact laws), §9 param.csv | none | `param.csv`, `notes/param_notes.md` |
+| `02_subagent_A_simulate.md` | §1–§8 in full, §9 | `param.csv`, `notes/param_notes.md`, `skate.ipynb` sample | `skate.ipynb`, `traj.csv`, `notes/model_notes.md` |
+| `03_subagent_B_validate.md` | §1–§6, §8 ground φ1–φ10 only, §9 traj.csv | `param.csv`, `traj.csv`, `notes/model_notes.md` (not `skate.ipynb`) | `validate.ipynb`, `plots/validate_*.png` |
+| `04_subagent_C_animate.md` | §1, §2, §3, §8 contact points and impact ids, §9 traj.csv | `param.csv`, `traj.csv`, `notes/model_notes.md`, `animate.ipynb` sample | `animate.ipynb`, `plots/*` |
 
-Defaults already resolved in the briefs, so the goldfish all agree: two trucks and two wheels in the COM (`2*M_T`, `2*M_w`); wheel inertia `M_w*d**2/8`; wheel y-offset `h1 - h2`; `F_ext` taken with respect to q̇, with the force rotated into {T1}; deck-top threshold `h1 + w`. The tail/nose transforms remain VERIFY items: A settles them and records the result in `model_notes.md`.
+Defaults already resolved in the briefs, so the goldfish all agree: two trucks and two wheels in the COM (`2*M_T`, `2*M_w`); wheel inertia `M_w*d**2/8`; wheel y-offset `h1 - h2`; `F_ext` taken with respect to q̇, with the force rotated into {T1}; deck-top threshold `h1 + w`. The tail/nose transforms remain VERIFY items: A settles them and records the result in `notes/model_notes.md`.

@@ -39,7 +39,7 @@ Your output, `param.csv`, is the only input the later agents receive about the p
 - Wheel centers: `g_Aw1 = T(-l1, h1 - h2)` (rear), `g_Aw2 = T(+l1, h1 - h2)` (front).
 - Tail tip (upper left): `g_AT1 = T(-l2, h1) · R(theta_T) · T(-l3, 0)`. Nose tip (upper right): `g_AT2 = T(+l2, h1) · R(-theta_T) · T(+l3, 0)`.
 - `g_sX = g_sA · g_AX` for any board frame X.
-- **VERIFY**: the wheel y-offset sign and the tail/nose transform factor order and signs come from handwritten notes and are uncertain. Plot the frame origins at your initial condition and confirm {T1} sits at the upper-left tail tip, {T2} at the upper-right nose tip, and the wheels below the deck. Under these transforms the tails kick *up* only when `theta_T < 0`. Record what you decided in `param_notes.md`.
+- **VERIFY**: the wheel y-offset sign and the tail/nose transform factor order and signs come from handwritten notes and are uncertain. Plot the frame origins at your initial condition and confirm {T1} sits at the upper-left tail tip, {T2} at the upper-right nose tip, and the wheels below the deck. Under these transforms the tails kick *up* only when `theta_T < 0`. Record what you decided in `notes/param_notes.md`.
 
 ### Center of mass (locates {A}; gives h1)
 ```
@@ -122,7 +122,7 @@ Use exactly these names. Downstream agents look values up by name.
 
 ## Deliverables
 - `param.csv` in the format above.
-- `param_notes.md`: each value with a one-line justification, the sanity-check output, and any geometry/sign decision you made on a VERIFY item.
+- `notes/param_notes.md`: each value with a one-line justification, the sanity-check output, and any geometry/sign decision you made on a VERIFY item.
 
 ## Do not
 - Rename any parameter or change the `name,value` format.

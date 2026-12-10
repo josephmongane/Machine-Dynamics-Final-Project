@@ -9,7 +9,7 @@ Check the simulation in `traj.csv` **independently**. Rebuild the energy express
 - This brief: the model you need is below.
 - `param.csv`: all parameter values, loaded by name.
 - `traj.csv`: the simulated trajectory (format below).
-- `model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, inertia convention). Where it differs from this brief, **use `model_notes.md`** so you evaluate the same model that was simulated, and list each difference in your verdict cell. This file holds decisions only, never code; reading it does not break independence. Check its **Run status** line first. If the simulation timed out, `traj.csv` ends before `tf`: validate what is there, and state in the verdict that the run is incomplete.
+- `notes/model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, inertia convention). Where it differs from this brief, **use `notes/model_notes.md`** so you evaluate the same model that was simulated, and list each difference in your verdict cell. This file holds decisions only, never code; reading it does not break independence. Check its **Run status** line first. If the simulation timed out, `traj.csv` ends before `tf`: validate what is there, and state in the verdict that the run is incomplete.
 
 ## Project context
 ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slide**.
@@ -120,7 +120,7 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
    - Every impact energy jump is below 1e-3 relative
    - No contact point penetrates the ground: evaluate φ1–φ10 along the trajectory and report the minimum, which should be ≥ about −1e-4 m.
 
-   If anything fails, state which quantity failed, when, and the likely cause (step size, missed impact, wrong F_ext frame, mismatch with `model_notes.md`, etc.).
+   If anything fails, state which quantity failed, when, and the likely cause (step size, missed impact, wrong F_ext frame, mismatch with `notes/model_notes.md`, etc.).
 
 ## Deliverables
 - `validate.ipynb`, which runs top to bottom without errors
@@ -129,4 +129,4 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 
 ## Do not
 - Open or copy from `skate.ipynb`.
-- Change `param.csv`, `traj.csv`, `model_notes.md` or `skate.ipynb`.
+- Change `param.csv`, `traj.csv`, `notes/model_notes.md` or `skate.ipynb`.

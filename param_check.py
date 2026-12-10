@@ -43,10 +43,8 @@ def derived(p):
     M_B, M_T, M_w = p["M_B"], p["M_T"], p["M_w"]
     M_flat = M_B * l2 / (l2 + l3)
     M_tail = M_B * l3 / (l3 + l2)
-    # Brief formula uses l3*sin(theta_T). theta_T < 0 in this convention (see
-    # notes), so the tail rise is l3*sin(|theta_T|) = -l3*sin(theta_T).
-    rise = l3 * np.sin(abs(th))
-    h_b = (M_tail * rise + M_flat * (w / 2)) / M_B
+    # Tail centroid height above the deck bottom (theta_T < 0 so sin(-theta_T) > 0).
+    h_b = (M_tail * ((l3 / 2) * np.sin(-th) + w / 2) + M_flat * (w / 2)) / M_B
     M_tot = M_B + 2 * M_T + 2 * M_w
     ybar = (M_B * h_b - 2 * M_T * (h2 / 2) - 2 * M_w * h2) / M_tot
     # ybar is the COM height measured from the deck bottom (up positive); it is
@@ -56,9 +54,10 @@ def derived(p):
     return dict(M_flat=M_flat, M_tail=M_tail, h_b=h_b, ybar=ybar, h1=h1, M_tot=M_tot)
 
 
-def inertia(p, h1, M_flat, M_tail_each):
+def inertia(p, h1, M_flat, M_tail):
     l1, l2, l3, w, h2, d, th = (p[k] for k in ("l1", "l2", "l3", "w", "h2", "d", "theta_T"))
-    s, c = np.sin(abs(th)), np.cos(th)
+    s, c = np.sin(-th), np.cos(th)
+    M_tail_each = M_tail / 2  # M_tail is both tails together
     I = M_flat * (4 * l2**2 + w**2) / 12 + M_flat * (h1 + w / 2) ** 2
     I += 2 * (M_tail_each * (l3**2 + w**2) / 12
               + M_tail_each * ((l2 + (l3 / 2) * c) ** 2 + (h1 + w / 2 + (l3 / 2) * s) ** 2))
@@ -108,8 +107,8 @@ def phis(p, h1, g_s):
         5: (ey @ gsT1 @ r4, True), 6: (ey @ gsT1 @ r5, True), 7: (ey @ gsT1 @ r6, True),
         8: (ey @ gsT2 @ r4n, True), 9: (ey @ gsT2 @ r5, True), 10: (ey @ gsT2 @ r7, True),
         11: (ey @ g_AB @ r9 - (h1 + w), act11), 12: (ey @ g_AB @ r8 - (h1 + w), act11),
-        13: (ey @ g_T1B @ r8 - w * np.cos(th), act13), 14: (ey @ g_T1B @ r9 - w * np.cos(th), act13),
-        15: (ey @ g_T2B @ r8 - w * np.cos(th), act15), 16: (ey @ g_T2B @ r9 - w * np.cos(th), act15),
+        13: (ey @ g_T1B @ r8 - w, act13), 14: (ey @ g_T1B @ r9 - w, act13),
+        15: (ey @ g_T2B @ r8 - w, act15), 16: (ey @ g_T2B @ r9 - w, act15),
     }
     return ph, dict(x_AB=x_AB, x_T1B=x_T1B, x_T2B=x_T2B)
 
@@ -121,10 +120,8 @@ def main():
     print("=== Derived ===")
     for k in ("M_flat", "M_tail", "h_b", "ybar", "h1", "M_tot"):
         print(f"{k:8s} = {D[k]: .6f}")
-    I_brief = inertia(p, h1, D["M_flat"], D["M_tail"])          # brief: M_tail for each tail
-    I_split = inertia(p, h1, D["M_flat"], D["M_tail"] / 2)      # mass-consistent alternative
-    print(f"I_zz (brief formula, M_tail per tail)     = {I_brief:.6f} kg m^2")
-    print(f"I_zz (M_tail/2 per tail, mass-consistent) = {I_split:.6f} kg m^2")
+    I_zz = inertia(p, h1, D["M_flat"], D["M_tail"])
+    print(f"I_zz     = {I_zz:.6f} kg m^2")
     ok = h1 > 0
     print(f"h1 > 0: {ok}")
 
