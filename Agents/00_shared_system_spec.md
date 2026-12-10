@@ -1,0 +1,175 @@
+# Shared System Spec: Skateboard Pop and Slide (ME 314 Final Project)
+
+**Every subagent reads this file first.** It describes the model, the notation and the file contracts. The task files (`01_…` to `04_…`) assume you know it.
+
+The derivations come from the student's handwritten notes. Where a note below says **VERIFY**, the transcription is uncertain or the note may contain an error. Check the geometry numerically (plot the frames) before relying on it, and record what you decided in a markdown cell.
+
+---
+
+## 1. Physical setup (planar, in the x–y plane)
+
+- **Board**: a rigid body made up of a flat deck, two angled tails (tail and nose), two trucks and two wheels. Each wheel is a **diamond** for contact purposes and a **disk** for inertia.
+- **Foot 1**: not a body. It is a time-varying downward force `F(t)` applied at the tail tip frame {T1}.
+- **Foot 2**: a rigid rectangular block of mass `M_foot`, translation only (no rotation). It moves with an initial velocity and hits the top of the board. This collision stands in for the "slide".
+- Gravity `g` points in −y. The ground is the line y = 0 in {s}.
+- Every impact is **elastic** (energy is conserved across it).
+
+### Configuration
+
+```
+q = [x_A, y_A, theta_A, x_B, y_B]      # 5 DOF
+```
+- `x_A, y_A, theta_A`: pose of board frame {A} in the world frame {s}
+- `x_B, y_B`: position of the foot frame {B} (its center) in {s}
+
+## 2. Parameters (names are shared with param.csv)
+
+| Name | Meaning |
+|---|---|
+| `w` | deck thickness |
+| `l1` | horizontal distance from {A} to each wheel/truck center |
+| `l2` | half-length of the flat deck (from {A} to the start of the tail bend) |
+| `l3` | length of each angled tail |
+| `h2` | height of the truck (deck bottom to wheel center) |
+| `d` | wheel diamond width (corner to corner) |
+| `theta_T` | angle of the tail/nose kick relative to the deck |
+| `M_B` | deck mass (flat part plus the two tails) |
+| `M_T` | mass of one truck |
+| `M_w` | mass of one wheel |
+| `M_foot` | mass of foot 2 |
+| `h_f`, `w_f` | height and width of the foot block |
+| `g` | gravity |
+| forcing parameters | see §6 |
+
+`h1` is **derived, not a parameter**: it is the vertical offset from {A} to the bottom of the deck, equal to the COM height ȳ (see §3).
+
+## 3. Frames (all transforms are SE(3) 4×4, planar)
+
+Write `T(x,y)` for a pure translation and `R(θ)` for a rotation about z.
+
+- `g_sA = T(x_A, y_A) · R(theta_A)`. {A} is the board's center of mass, with the deck centered over it.
+- `g_sB = T(x_B, y_B)`. {B} is the center of the foot block.
+- Wheel frames, at the wheel centers:
+  - `g_Aw1 = T(-l1, -h2 + h1)` (rear wheel)
+  - `g_Aw2 = T(+l1, -h2 + h1)` (front wheel)
+  - **VERIFY** the sign of the y offset. {A} sits h1 below the deck bottom (it is the COM), and the wheel center is h2 below the deck bottom, so the y offset of the wheel relative to {A} should be `h1 - h2`, which is negative when h2 > h1. Confirm with a plot.
+- Tail frames, at the tips of the tail and nose:
+  - Intent: start at {A}, go to the bend point at the end of the flat deck, rotate by the kick angle, then go along the tail a distance l3.
+  - From the notes: `g_AT1 = T(-l2, h1) · R(theta_T) · T(-l3, 0)`. The notes write the factors in a different order and the translation labels are hard to read, so **VERIFY** that {T1} lands at the upper-left tip of the tail.
+  - `g_AT2` is the mirror image (nose, upper right): `T(+l2, h1) · R(-theta_T) · T(+l3, 0)`. **VERIFY** the signs.
+- `g_sX = g_sA · g_AX` for any board frame X.
+
+### Center of mass (in the deck-attached frame {A'}, used to locate {A})
+
+```
+M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
+h_b    = [M_tail*(l3*sin(theta_T)) + M_flat*(w/2)] / M_B
+ybar   = [M_B*h_b - M_T*(h2/2) - M_w*h2] / (M_B + M_T + M_w)
+xbar   = 0       (by symmetry)
+h1     = ybar
+```
+**VERIFY**: the notes count one truck and one wheel. With two of each, use `2*M_T` and `2*M_w` in both the numerator and the denominator. Use the same convention as in the inertia (§4), and state which one you chose.
+
+## 4. Mass and inertia
+
+Total board mass: `M_tot = M_B + 2*M_T + 2*M_w`.
+
+Planar rotational inertia about {A}, from the parallel-axis theorem (`I' = I + m r^2`), summed over the parts:
+
+- Flat deck: `M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2`
+- Each tail (×2): `M_tail*(l3**2 + w**2)/12 + M_tail*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(theta_T))**2]`
+- Each truck (×2): `M_T*(2*h2**2)/12 + M_T*[l1**2 + (h1 - h2/2)**2]`
+- Each wheel (×2): disk inertia `+ M_w*[l1**2 + (h1 - h2)**2]`
+  - **VERIFY**: the notes give `M_w*pi*d**4/64`, which is an *area* moment, not a mass moment. The mass moment of a disk of diameter d is `M_w*d**2/8`. Use the latter unless the student says otherwise.
+  - **VERIFY**: the sign conventions for h1 (deck bottom above {A}) in these offsets are the notes' own. Check that they match the frame geometry in §3.
+
+Board spatial inertia matrix (6×6): `G_B = diag(M_tot, M_tot, M_tot, I_xx, I_yy, I_zz)`. Only `I_zz` matters in the plane; give the others any positive placeholder value.
+
+## 5. Energies and Lagrangian
+
+- Board body twist: `V_b = unhat( inv(g_sA) · d/dt(g_sA) )`, so `KE_board = 1/2 · V_bᵀ G_B V_b`
+- Foot: `KE_foot = 1/2 · M_foot · (xdot_B**2 + ydot_B**2)`
+- `PE = M_tot*g*y_A + M_foot*g*y_B`
+- `L = KE - PE`
+- Hamiltonian (energy): `H = KE + PE`
+
+## 6. External force (foot 1)
+
+- Force at {T1}, pointing straight down in the **world** frame, with magnitude `F(t) ≥ 0`.
+- The notes write `F_sT1 = [0, -F(t), 0]` and `F_ext = ∂/∂q (V_sT1^b · F_sT1)`, with `V_sT1^b = unhat(inv(g_sT1) · ġ_sT1)`.
+  - **VERIFY / FIX**: the generalized force from a body wrench is `F_q = (∂V^b/∂q̇)ᵀ · F^b`, so the derivative is taken with respect to **q̇**, not q. The wrench must also be a 6-vector `[f_x, f_y, f_z, τ_x, τ_y, τ_z]` expressed in the **{T1} body frame**. Rotate the world-frame force `[0, -F, 0]` into {T1} with `R_sT1ᵀ` before taking the dot product.
+- Foot 2 has no applied force apart from gravity, which is already in PE.
+- `F(t)` is defined by Subagent 0 (§ param.csv). It must go to zero after a finite time `t_push`.
+
+## 7. Equations of motion
+
+`d/dt(∂L/∂q̇) − ∂L/∂q = F_ext`. Solve symbolically for `q̈`.
+
+The board is in free flight between impacts, so **no persistent holonomic constraint** applies. A λ is only needed if a sample-code template expects one. Otherwise solve for the 5 accelerations alone.
+
+## 8. Impact conditions (16 cases)
+
+Every φ is the **y-coordinate of a contact point**. It is in the world frame for ground contacts and in a board frame for foot–board contacts. An impact happens when φ crosses its threshold, moving toward contact.
+
+Contact points in the local frame (homogeneous 4-vectors):
+```
+Wheel diamond (frame w_i):  r1 = [0, -d/2, 0, 1]  (bottom)
+                            r2 = [-d/2, 0, 0, 1] (left)   r3 = [d/2, 0, 0, 1] (right)
+Tail (frame T1):            r4 = [l3, 0, 0, 1]   r5 = [0, 0, 0, 1]
+                            r6 = [-w*sin(theta_T), w*cos(theta_T), 0, 1]
+                            r7 = [ w*sin(theta_T), w*cos(theta_T), 0, 1]
+Foot (frame B):             r8 = [ w_f/2, -h_f/2, 0, 1]   r9 = [-w_f/2, -h_f/2, 0, 1]
+```
+Let `ey = [0,1,0,0]`.
+
+| # | Contact | Condition |
+|---|---|---|
+| φ1 | rear wheel, left corner vs ground | `ey · g_sw1 · r2 = 0` |
+| φ2 | rear wheel, bottom corner vs ground | `ey · g_sw1 · r1 = 0` |
+| φ3 | front wheel, right corner vs ground | `ey · g_sw2 · r3 = 0` |
+| φ4 | front wheel, bottom corner vs ground | `ey · g_sw2 · r1 = 0` |
+| φ5–φ7 | tail points r4, r5, r6 vs ground | `ey · g_sT1 · r_k = 0` |
+| φ8–φ10 | nose points (−r4 mirrored, r5, r7) vs ground | `ey · g_sT2 · r_k = 0` |
+| φ11–φ12 | foot corners r9, r8 vs deck top | `ey · g_AB · r_k = h1 + w`, active only while `-l2 - w_f/2 < x_AB < l2 + w_f/2` |
+| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k = w*cos(theta_T)`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
+| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k = w*cos(theta_T)`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
+
+Here `g_AB = inv(g_sA)·g_sB` and `x_AB = [1,0,0,0]·g_AB·[0,0,0,1]ᵀ` (the same pattern applies for T1 and T2).
+
+**VERIFY**: the notes write "h1 + w_B" for the deck-top height. This should be the deck top relative to {A}, which is `h1 + w`. Also check the mirrored nose points, since the notes use `-r4` for the nose tip.
+
+Write each φ as `phi_i(q) - threshold` so that contact happens at 0.
+
+### Impact update laws (for the active φ_i)
+
+```
+∂L/∂q̇ |_{τ+} − ∂L/∂q̇ |_{τ−} = λ · ∂φ_i/∂q
+[∂L/∂q̇ · q̇ − L(q, q̇)]_{τ+} − [ … ]_{τ−} = 0        (H conserved: elastic)
+```
+These are 6 equations in 6 unknowns (`q̇⁺` with 5 entries, and λ). Discard the trivial solution `q̇⁺ = q̇⁻`.
+
+## 9. File contracts (do not change without updating every task file)
+
+### `param.csv`, written by Subagent 0
+Two columns with header `name,value`, one row per scalar. It must include every name in §2 plus:
+```
+F_peak, t_push, F_shape            # F_shape: 0 = half-sine pulse, 1 = constant (rectangular) pulse
+t0, tf, dt
+x_A0, y_A0, theta_A0, x_B0, y_B0
+xdot_A0, ydot_A0, thetadot_A0, xdot_B0, ydot_B0
+```
+Use SI units (m, kg, s, N, rad).
+
+### `traj.csv`, written by Subagent A
+Header row:
+```
+t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
+```
+- `F` is the foot-1 force applied at that time step.
+- `impact_id` is 0 when there is no impact on that step and 1–16 when an impact update was applied on that step.
+
+## 10. Execution order
+
+```
+Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in parallel)
+```
