@@ -1,6 +1,6 @@
 # Shared System Spec: Skateboard Pop and Slide (ME 314 Final Project)
 
-**Every subagent reads this file first.** It describes the model, the notation and the file contracts. The task files (`01_…` to `04_…`) assume you know it.
+**Orchestrator ("elephant") reference. Subagents do not read this file.** This is the master copy of the model, the notation and the file contracts. Each task file (`01_…` to `04_…`) is a self-contained "goldfish" brief that inlines only the parts of this spec that its subagent needs. When the model changes, edit this file **and** every brief that repeats the changed section (see §11).
 
 The derivations come from the student's handwritten notes. Where a note below says **VERIFY**, the transcription is uncertain or the note may contain an error. Check the geometry numerically (plot the frames) before relying on it, and record what you decided in a markdown cell.
 
@@ -168,8 +168,27 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 - `F` is the foot-1 force applied at that time step.
 - `impact_id` is 0 when there is no impact on that step and 1–16 when an impact update was applied on that step.
 
+### `param_notes.md`, written by Subagent 0
+Each value with a justification, the sanity-check output, and any geometry/sign decision (e.g. the sign of `theta_T`). Read by Subagent A.
+
+### `model_notes.md`, written by Subagent A
+The final form of every VERIFY item and every other deviation from the spec: decisions only, no code. Read by Subagents B and C, who otherwise rebuild the geometry from their own briefs and cannot see `skate.ipynb`.
+
 ## 10. Execution order
 
 ```
 Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in parallel)
 ```
+
+## 11. Elephant / goldfish structure
+
+The orchestrator (elephant) holds this spec and the run history. Each subagent (goldfish) starts cold with only its brief and its input files, and passes state on only through output files.
+
+| Brief | Spec sections inlined | Reads | Writes |
+|---|---|---|---|
+| `01_subagent_0_parameters.md` | §1, §2, §3, §4, §6 (forcing), §8 (φ, no impact laws), §9 param.csv | none | `param.csv`, `param_notes.md` |
+| `02_subagent_A_simulate.md` | §1–§8 in full, §9 | `param.csv`, `param_notes.md`, `skate.ipynb` sample | `skate.ipynb`, `traj.csv`, `model_notes.md` |
+| `03_subagent_B_validate.md` | §1–§6, §8 ground φ1–φ10 only, §9 traj.csv | `param.csv`, `traj.csv`, `model_notes.md` (not `skate.ipynb`) | `validate.ipynb`, `plots/validate_*.png` |
+| `04_subagent_C_animate.md` | §1, §2, §3, §8 contact points and impact ids, §9 traj.csv | `param.csv`, `traj.csv`, `model_notes.md`, `animate.ipynb` sample | `animate.ipynb`, `plots/*` |
+
+Defaults already resolved in the briefs, so the goldfish all agree: two trucks and two wheels in the COM (`2*M_T`, `2*M_w`); wheel inertia `M_w*d**2/8`; wheel y-offset `h1 - h2`; `F_ext` taken with respect to q̇, with the force rotated into {T1}; deck-top threshold `h1 + w`. The tail/nose transforms remain VERIFY items: A settles them and records the result in `model_notes.md`.
