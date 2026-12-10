@@ -168,7 +168,38 @@ Follow these sections in order, each starting with a markdown header cell.
   - Then locate the crossing (bisect within the step, or at least step back to the pre-impact state), apply `impact_update`, record `impact_id = i`, and continue.
   - If several φ trigger on the same step, handle the earliest crossing first and re-check. Log a warning if two cross at the same time (the design avoids simultaneous impacts).
   - Guard against chattering: after an impact on φ_i, require φ_i to separate before it can trigger again.
-- Run from `t0` to `tf`.
+- Run from `t0` to `tf`, under the runtime budget below.
+
+### Runtime budget (applies to sections 3–7)
+Symbolic solving and a fine-`dt` simulation with 16 impact checks per step can both run for a long time. Track wall-clock time and stop instead of hanging.
+
+- **Limits**, defined as constants in the Setup cell:
+  - `MAX_SIM_WALL_TIME = 300` s (5 min) for the simulation loop in section 7.
+  - `MAX_SYMBOLIC_WALL_TIME = 120` s for any single symbolic step (`sym.solve`, `sym.simplify`, the impact solves in section 6).
+- **Simulation loop:**
+  - Record `time.perf_counter()` before the loop. Every 10% of simulated time, print the simulated time, the elapsed wall time and the projected total (`elapsed / fraction_done`).
+  - If the projected total exceeds `MAX_SIM_WALL_TIME` after the first 10%, print a warning straight away; don't wait for the limit.
+  - If the elapsed wall time exceeds `MAX_SIM_WALL_TIME`, **break** out of the loop cleanly. Keep every step simulated so far, write it to `traj.csv` as usual (so it ends before `tf`), and print `SIMULATION TIMED OUT at t = … of tf = …`.
+- **Symbolic steps:**
+  - Time each one and print its duration.
+  - Enforce the limit with `signal.alarm(MAX_SYMBOLIC_WALL_TIME)` around the call (Jupyter runs cells in the main thread on macOS/Linux, so `SIGALRM` works), and catch the timeout.
+  - On a timeout, fall back rather than giving up:
+    - Substitute numeric parameters before solving.
+    - Or solve for `qddot` as a linear system: `EL` is linear in `q̈`, so extract `M(q)` and the right-hand side with `sym.linear_eq_to_matrix` and solve numerically with `np.linalg.solve` at each step.
+    - Or use the closed-form impact reflection (approach 2).
+  - Record which fallback you used.
+- **Likely causes to check when it is slow:**
+  - `dt` smaller than needed
+  - lambdified functions not used inside the loop (sympy `subs` per step is very slow)
+  - re-evaluating all 16 φ symbolically instead of through the lambdified functions
+  - a chattering impact
+- **Running the notebook headless:** your shell tool may time out before the notebook finishes. Run it with `jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 skate.ipynb`, or in the background, rather than in a short foreground call.
+- **Report** in `model_notes.md` (see Outputs), and in the section 8 summary:
+  - the wall time of the symbolic setup and of the simulation
+  - whether the run timed out, and the last simulated `t` if so
+  - any fallback used
+
+  A timed-out run is still a deliverable, but say plainly that it is incomplete. Do not quietly raise `dt` or shorten `tf` to fit the budget; if you change either, report the old and new values and why.
 
 ### 8. Output
 - Write `traj.csv` (contract below).
@@ -190,6 +221,8 @@ A short file for the downstream agents (validation and animation), who build the
 - the h1/COM convention and the `I_zz` formula as used
 - the nose contact points used for φ8–φ10
 - any other deviation from this brief, with the reason
+- a **Run status** line: `COMPLETE` or `TIMED OUT at t = …`, the wall time of the symbolic setup and of the simulation, and any fallback used. Put this first, so a truncated `traj.csv` is never mistaken for a full run.
+
 Decisions only: no code.
 
 ## Deliverables
@@ -201,6 +234,7 @@ Decisions only: no code.
 ## Quick self-checks before handing off
 - With `F_peak = 0` and the foot placed far away, the board should simply fall, hit the ground and bounce with no energy change. Run this once.
 - Energy right before and right after each impact should match to about 1e-6 relative. Print this.
+- The simulation finished within `MAX_SIM_WALL_TIME`, or the timeout is reported as described in the runtime budget.
 
 ## Do not
 - Change `param.csv`.

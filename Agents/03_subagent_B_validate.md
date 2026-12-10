@@ -9,7 +9,7 @@ Check the simulation in `traj.csv` **independently**. Rebuild the energy express
 - This brief: the model you need is below.
 - `param.csv`: all parameter values, loaded by name.
 - `traj.csv`: the simulated trajectory (format below).
-- `model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, inertia convention). Where it differs from this brief, **use `model_notes.md`** so you evaluate the same model that was simulated, and list each difference in your verdict cell. This file holds decisions only, never code; reading it does not break independence.
+- `model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, inertia convention). Where it differs from this brief, **use `model_notes.md`** so you evaluate the same model that was simulated, and list each difference in your verdict cell. This file holds decisions only, never code; reading it does not break independence. Check its **Run status** line first. If the simulation timed out, `traj.csv` ends before `tf`: validate what is there, and state in the verdict that the run is incomplete.
 
 ## Project context
 ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slide**.

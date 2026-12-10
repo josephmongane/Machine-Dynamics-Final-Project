@@ -7,7 +7,7 @@ This brief is self-contained. You do not need any other file in `Agents/`.
 - **The existing sample code in `animate.ipynb`.** Read the provided `animate` function, learn how it draws and steps through frames (e.g. plotly or matplotlib animation), and keep that approach.
 - `param.csv`: all parameter values, loaded by name.
 - `traj.csv`: the simulated trajectory (format below).
-- `model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, nose contact points). Where it differs from this brief, **use `model_notes.md`** so the drawing matches what was simulated.
+- `model_notes.md`: the simulation author's final decisions on uncertain geometry (frame transforms, sign of `theta_T`, nose contact points). Where it differs from this brief, **use `model_notes.md`** so the drawing matches what was simulated. Check its **Run status** line. If the simulation timed out, `traj.csv` ends before `tf`: animate what is there, and note the truncation in the plot titles and the key-numbers cell (the hang time may be undefined).
 
 ## Project context
 ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slide**.

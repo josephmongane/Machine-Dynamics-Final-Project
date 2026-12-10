@@ -172,7 +172,7 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 Each value with a justification, the sanity-check output, and any geometry/sign decision (e.g. the sign of `theta_T`). Read by Subagent A.
 
 ### `model_notes.md`, written by Subagent A
-The final form of every VERIFY item and every other deviation from the spec: decisions only, no code. Read by Subagents B and C, who otherwise rebuild the geometry from their own briefs and cannot see `skate.ipynb`.
+Starts with a **Run status** line: `COMPLETE` or `TIMED OUT at t = …` (simulation wall-time limit 300 s, symbolic-step limit 120 s), with the wall times and any fallback used. Then the final form of every VERIFY item and every other deviation from the spec: decisions only, no code. Read by Subagents B and C, who otherwise rebuild the geometry from their own briefs and cannot see `skate.ipynb`.
 
 ## 10. Execution order
 
