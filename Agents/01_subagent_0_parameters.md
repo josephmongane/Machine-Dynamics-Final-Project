@@ -67,27 +67,36 @@ Each φ is the height above the ground of a contact point.
 ## Tasks
 1. **Board.** A street deck about 0.80 m long, slightly **narrower** than the usual 0.20 m: `b ≈ 0.18 m`. Scale `M_B` with width (about 1.2 kg). Keep `w ≈ 0.012`, `l1 ≈ 0.21`, `l3 ≈ 0.08`, `h2 ≈ 0.055`, `d ≈ 0.054`, `theta_T ≈ -0.30`. Use `M_T ≈ 0.35` and `M_w ≈ 0.2`.
 2. **Foot 2.** `M_foot ≈ 3–8 kg`, `w_f ≈ 0.10`, `h_f ≈ 0.08`.
-3. **Initial board state.** The board starts elevated, with the lowest wheel about 5–15 cm above the ground. Start it **already tilted tail-down** (`theta_A0 > 0`, up to about 0.5 rad), so that a gentle push is enough for the tail to land first. Board velocities are 0 or small.
-4. **Forcing: a gentle pop.** Choose `F_peak` and `t_push` so that:
-   - the **first ground contact is a tail point (id 5, 6 or 7)**, not a wheel
-   - the board spins slowly at the strike: `abs(thetadot_A) ≤ about 10 rad/s` (the previous tuning gave about 50 rad/s and flipped the board)
-   - the push has ended by the strike (`t_strike ≥ t_push`), so the tail doesn't strike twice under the push
+3. **Initial board state.** The board starts elevated, with the lowest wheel about 5–15 cm above the ground, and tilted tail-down (`theta_A0 > 0`, up to about 0.5 rad). Board velocities are 0 or small.
+4. **Hard targets.** These are the user's requirements, so meet all four:
+   - **(a) Tail strikes after the push.** The first ground contact is a tail point (id 5, 6 or 7), and it happens after the push has ended (`t_strike ≥ t_push`).
+   - **(b) The foot starts moving up and forward:** `xdot_B0 > 0` and `ydot_B0 > 0`.
+   - **(c) The foot hits the board while the board is in the air:** after the tail strike and before the board's next ground contact.
+   - **(d) Energy balance: the foot's plastic loss cancels the push's work.** `abs(W − E_loss) ≤ 0.1·W`, where:
+     - `W = ∫ F d(−y_T1)` is the work done by the push
+     - `E_loss` is the energy lost in the foot's plastic impact on the board
 
-   Prefer a larger starting tilt and a small force over a large force.
-5. **Foot 2 timing.**
-   - Start foot 2 above the deck with a forward `xdot_B0`, so that it **lands on the deck after the pop, near the top of the board's rise**, when the board is slow and close to level (`abs(theta_A) ≲ 0.3 rad`, `abs(thetadot_A) ≲ 5 rad/s`).
-   - It should land over the middle of the deck (within ±0.6·l2 of x_A), so that it can rest and slide there. Foot–board impacts are plastic.
-6. **Timing.** `t0 = 0`, `tf ≈ 1.0–1.5 s`, `dt = 5e-4`. `tf` should cover the landing of the board after the pop.
-7. **One check script, `param_check.py`.** Simulate the board and foot with the push and gravity: Newton's law for the COM, `I_zz·θ̈ = (r_T1 × F)_z` for rotation, and simple Euler or RK4 steps.
-   - Apply **one elastic tail impact** at the first ground contact. With `M = diag(M_tot, M_tot, I_zz)` and `J = ∂φ/∂(x_A, y_A, theta_A)` by finite differences, use `v⁺ = v⁻ − 2 (J v⁻)/(J M⁻¹ Jᵀ) M⁻¹ Jᵀ`.
-   - Then continue in free flight, with no other contacts, until foot 2 reaches the deck top.
+     The board then ends with about the energy it started with, so it settles back down rather than gaining energy from the push.
+5. **Soft targets.** Meet these if you can, and relax them before you relax any hard target:
+   - a gentle pop, with `abs(thetadot_A) ≤ about 10 rad/s` at the strike
+   - the foot lands over the middle of the deck (within ±0.6·l2 of x_A), with the board fairly level (`abs(theta_A) ≲ 0.3 rad`)
+6. **Timing.** `t0 = 0`, `tf ≈ 1.0–1.5 s`, `dt = 5e-4`.
+7. **One check script, `param_check.py`.**
+   - Simulate the board (3 DOF) and foot (2 DOF) with the push and gravity: Newton's law for the COM, `I_zz·θ̈ = (r_T1 × F)_z` for rotation, and RK4 steps. Accumulate `W = ∫ F d(−y_T1)`.
+   - Use `M = diag(M_tot, M_tot, I_zz, M_foot, M_foot)` and `J = ∂φ/∂q` by finite differences, where `q = [x_A, y_A, theta_A, x_B, y_B]`.
+   - **Tail strike:** apply the elastic update `q̇⁺ = q̇⁻ − 2 (J q̇⁻)/(J M⁻¹ Jᵀ) M⁻¹ Jᵀ`.
+   - **First foot–deck contact** (foot corner at the deck top, `φ = y in {A} − (h1 + w)`): apply the plastic update `q̇⁺ = q̇⁻ − (J q̇⁻)/(J M⁻¹ Jᵀ) M⁻¹ Jᵀ`. Its loss is `E_loss = (J q̇⁻)² / (2 J M⁻¹ Jᵀ)`.
+   - Then continue until the board's next ground contact, or until `tf`.
 
    The script should report:
-   - the first ground contact id and time, which must be 5–7, plus `thetadot_A` at the strike and whether the push had ended
-   - when foot 2 reaches the deck top, its x relative to x_A, and `theta_A`, `thetadot_A` at that moment
-   - a plot of the board and foot at t = 0, at the strike and at the foot landing, saved to `plots/param_geometry.png`
+   - the strike id, time and `thetadot_A`, and whether the push had ended
+   - the foot-impact time and whether the board is airborne then
+   - `W`, `E_loss` and `(W − E_loss)/W`
+   - the board state at foot impact
+   - PASS/FAIL for every hard and soft target
+   - a plot of the board and foot at t = 0, at the strike and at the foot impact, saved to `plots/param_geometry.png`
 
-   Adjust the parameters until every target in tasks 3–5 passes.
+   Adjust the parameters until every hard target passes. The full simulation may add smaller resting-contact losses after the first foot impact; it will report the total.
 
 ## Outputs
 - **`param.csv`**: header `name,value`, one scalar per row, SI units. It holds:
@@ -96,4 +105,4 @@ Each φ is the height above the ground of a contact point.
   - `t0, tf, dt`
   - `x_A0, y_A0, theta_A0, x_B0, y_B0`
   - `xdot_A0, ydot_A0, thetadot_A0, xdot_B0, ydot_B0`
-- **`notes/param_notes.md`**: a short table of the values, the tail-strike time and spin, and the foot landing time and board state at landing. Keep it under 40 lines.
+- **`notes/param_notes.md`**: a short table of the values; the tail-strike time and spin; the foot-impact time and board state; and `W`, `E_loss` and their difference. Keep it under 40 lines.

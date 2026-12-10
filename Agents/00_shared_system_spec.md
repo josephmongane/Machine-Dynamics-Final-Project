@@ -213,6 +213,12 @@ Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in 
 - Foot 1's push is tuned so that the **tail hits the ground first** (the pop). Subagent 0 checks this with a free-flight integration.
 - Foot 2 starts 0.2–0.5 m above the deck and lands on the board **after** the pop.
 
+**Energy-balance revision (2026-12-10).** Foot–board impacts are plastic. The parameters are chosen so that:
+- the push ends before the tail strikes
+- foot 2 starts moving up and forward (`xdot_B0 > 0`, `ydot_B0 > 0`)
+- the foot hits the board while the board is airborne
+- the plastic loss at that impact cancels the push's work (`abs(W − E_loss) ≤ 0.1·W`), so the board ends with about its starting energy
+
 **Output style.**
 - The briefs ask for short, plain code and keep the plots, but drop the extra self-checks:
   - no drop test

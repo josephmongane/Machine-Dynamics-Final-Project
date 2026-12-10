@@ -1,17 +1,18 @@
 # Model notes (Subagent A, `skate.ipynb`)
 
-**Run status: COMPLETE** (t = 0 to 1.2 s, dt = 5e-4, 2401 rows in `traj.csv`). Notebook wall time about 21 s: symbolic setup about 18 s, simulation 0.5 s.
+**Run status: COMPLETE** (t = 0 to 1.2 s, dt = 5e-4, 2401 rows in `traj.csv`). Notebook wall time about 24 s: symbolic setup 18 s, simulation 3.5 s.
 
-**First ground impact is a tail point:** id 6 (tail tip bottom) at t = 0.0399 s. The expected time in `param_notes.md` is 0.0405 s.
+**First ground impact is a tail point:** id 6 (tail tip) at t = 0.0535 s, after the push ends at 0.03 s. This matches `param_notes.md` (0.0535 s).
 
-**Impacts (906 in total, condensed):** (0.0399, 6); (0.1327, 12); (0.1784, 11); (0.2276, 4); id 11 from 0.2283 to 0.2555 (77 steps); id 12 from 0.2557 to 0.2655 (29 steps); (0.2660, 2); (0.2660, 12); (0.2747, 11); (0.2855, 4); (0.2859, 11); (0.3651, 4); (0.3918, 11). From 0.4148 to 0.6770: chatter, with id 4 ×522, id 11 ×149, id 15 ×96 and id 2 ×1. The foot slides from the deck (11) onto the nose (15) at about 0.475 s while the front wheel (4) rests on the ground. After that, the front wheel bounces elastically about every 19–40 ms (id 4 ×13, id 2 ×2) until tf.
+**Foot lands while the board is airborne:** id 12 at t = 0.1809 s, when the lowest ground point is 88 mm up. The foot then stays on the board until tf. The landing on the ground happens with the foot aboard: the first ground impact after the strike is id 4 at 0.2578 s. **Hang time = 0.2043 s** (0.0535 to 0.2578 s). Peak y_A = 0.223 m at t = 0.118 s.
 
-**Foot on board:** foot 2 lands on the deck at t = 0.1327 s (id 12, plastic), close to the 0.141 s estimate. It stays in contact until t = 0.5205 s (0.39 s) and slides forward from x_AB ≈ 0 to the nose tip. Foot contacts retrigger in resting contact: 293 of the 776 steps in that span (38%) have a foot impact, with long stretches near 100%. This is expected. The minimum foot φ while in contact is −1.2 mm, so it does not sink into the board. The plastic loss is 16.40 J in total. The foot leaves the nose at 0.52 s. The model has no foot–ground contact, so the foot's bottom passes below y = 0 at t ≈ 0.66 s, and y_B = −2.1 m at tf.
+**Impacts (9553 events, condensed):** (0.0535, 6); (0.1809, 12); (0.2507, 11); (0.2578, 4); id 11 from 0.2578 to 0.2650 (19 steps); id 12 from 0.2654 to 0.2670 (8 steps); (0.2670, 2); (0.2703, 4); id 11 from 0.2703 to 0.2900 (55 steps); id 12 from 0.2901 to 0.3215 (98 steps); (0.3219, 2). From about 0.34 s to tf the contacts chatter as resting contacts: id 11 ×3977, id 12 ×1812, id 15 ×1672, id 4 ×1684, id 2 ×407 in total. A foot impact fires on 86% of steps from 0.25 to 0.5 s and on more than 99% after 0.5 s. This is expected, because the foot is resting on the board.
 
-**Results:** peak y_A = 0.247 m at t = 0.1325 s, just as the foot lands. Hang time (first tail strike to the next ground impact) = 0.1876 s, from 0.0399 to 0.2276 s. This is also the longest gap between ground impacts. H stays constant at 10.984 J after the foot leaves.
+**Foot motion:** the foot slides forward on the deck (x_AB goes from 0.04 to 0.28 m by 0.7 s). Its front corner then rides onto the nose kick (id 15) and pushes the board forward. From about 1.0 s the foot is wedged at the deck–nose bend (x_AB ≈ 0.27 m), and the foot and board slide together at 0.36 m/s on the frictionless ground. Both wheels touch the ground, and the wheels chatter elastically on most steps.
+
+**Energy:** push work W = ∫F d(−y_T1) = 0.542 J. The plastic loss at the first foot impact is 0.553 J, and the total plastic loss is 21.59 J. Most of it (about 19.7 J, from 0.25 to 0.30 s) comes from the foot coming to rest as the board lands. H(tf) − H(0) = −21.04 J = W − total plastic loss. Ground impacts conserve H to 1e-14.
 
 **Changes to the model:**
-- Ground impacts (1–10) are elastic and foot impacts (11–16) are plastic, as in the brief. A foot contact can retrigger without separating when φ ≤ 0 and J·q̇ < 0, limited to φ > −0.01 m so that a foot far below the board is ignored.
-- **New in this run:** the same end-of-step retrigger also covers ground contacts 1–10, using the elastic law. Previously the front wheel (id 4) bounced at 0.47475 s and was disarmed with φ ≈ 1e-15. A plastic foot impact (id 15) 30 µs later drove it back down. Because the wheel only re-armed once φ > 1e-9, it then sank 25 mm into the ground. The worst ground φ is now −0.56 mm. Only foot impacts count toward the plastic loss.
-
-**Implementation notes:** impacts at a crossing are bisected to 1e-12 s. A ground contact re-arms once φ > 1e-9 m or it leaves its active range. `impact_id` holds the first impact of each step.
+- Ground impacts (1–10) are elastic and foot impacts (11–16) are plastic. Foot and ground contacts retrigger at the end of a step while −0.01 < φ ≤ 0 and J·q̇ < 0. This is unchanged from the previous run.
+- **New in this run, active ranges per corner:** each of ids 11–16 is now active only while its own corner's x lies on its surface: deck |x_A| < l2, tail 0 < x_T1 < l3, nose −l3 < x_T2 < 0. Before, the range was tested at the foot center B. So id 15 turned on only once B passed the nose bend, and by then the front corner was already 15 mm inside the nose (φ = −0.015, outside the −0.01 window). It never fired, and the foot sank 31 mm into the nose. Now the worst foot φ is −7.5 mm, at the end, in the concave deck–nose corner where ids 11, 12 and 15 act at once. The worst ground φ is −1e-7 m.
+- The summary now also prints W and H(tf) − H(0) on one line.
