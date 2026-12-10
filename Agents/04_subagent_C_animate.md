@@ -29,7 +29,7 @@ g_AT1 = T(-l2, h1) R(theta_T) T(-l3, 0)    g_AT2 = T(l2, h1) R(-theta_T) T(l3, 0
 
 ## Notebook (`animate.ipynb`)
 Keep it short: plain code. Load the CSVs with `np.genfromtxt`.
-1. **`animate_skate(param, traj, speed=1.0)`** returns a plotly figure.
+1. **`animate_skate(param, traj, speed=0.25, fps=60)`** returns a plotly figure.
    - **Draw:**
      - the board outline, transformed by `g_sA`
      - the foot rectangle
@@ -39,7 +39,7 @@ Keep it short: plain code. Load the CSVs with `np.genfromtxt`.
    - **Layout:**
      - equal aspect ratio
      - a fixed window around the board's motion; let the foot leave the window if it falls far
-     - frames subsampled to about 30 fps of real time × `speed`
+     - `animate_skate(param, traj, speed=0.25, fps=60)`: 60 frames per second of playback in 0.25× slow motion, so a 1.2 s run plays over about 5 s with about 300 frames
      - Play/Pause buttons
    - Save the figure with `fig.write_html("plots/skate.html")`. Don't rely on `fig.show()`.
 2. **`plots/geometry_t0.png`**: a static matplotlib drawing of the board and foot at t = 0, with the frame origins {A}, {w1}, {w2}, {T1}, {T2} and {B} marked.

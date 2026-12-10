@@ -219,6 +219,13 @@ Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in 
 - the foot hits the board while the board is airborne
 - the plastic loss at that impact cancels the push's work (`abs(W − E_loss) ≤ 0.1·W`), so the board ends with about its starting energy
 
+**Ollie revision (2026-12-10).**
+- Foot 2 starts low on the deck, moving up and forward.
+- After the tail strike (after the push), the board is airborne and steeply nose-up (`pi/4 < theta_A < pi/2`) when the foot makes contact.
+- The foot slides at least 0.1 m up the deck toward the nose, which rotates the board nose-down (`thetadot_A < 0`, `theta_A < pi/4` at the next ground contact).
+- Energy balance `abs(W − E_loss) ≤ 0.1·W` is now a soft target.
+- Animation: `speed=0.25`, `fps=60`.
+
 **Output style.**
 - The briefs ask for short, plain code and keep the plots, but drop the extra self-checks:
   - no drop test
