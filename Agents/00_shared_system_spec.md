@@ -12,7 +12,8 @@ The derivations come from the student's handwritten notes. Where a note below sa
 - **Foot 1**: not a body. It is a time-varying downward force `F(t)` applied at the tail tip frame {T1}.
 - **Foot 2**: a rigid rectangular block of mass `M_foot`, translation only (no rotation). It moves with an initial velocity and hits the top of the board. This collision stands in for the "slide".
 - Gravity `g` points in −y. The ground is the line y = 0 in {s}.
-- Every impact is **elastic** (energy is conserved across it).
+- **Ground impacts (φ1–φ10) are elastic**: energy is conserved across them.
+- **Foot–board impacts (φ11–φ16, the foot corners r8/r9) are plastic**: the foot and board leave the impact with zero relative normal velocity, and energy is lost.
 
 ### Configuration
 
@@ -146,11 +147,24 @@ Write each φ as `phi_i(q) - threshold` so that contact happens at 0.
 
 ### Impact update laws (for the active φ_i)
 
+**Elastic: ground contacts φ1–φ10.**
 ```
 ∂L/∂q̇ |_{τ+} − ∂L/∂q̇ |_{τ−} = λ · ∂φ_i/∂q
 [∂L/∂q̇ · q̇ − L(q, q̇)]_{τ+} − [ … ]_{τ−} = 0        (H conserved: elastic)
 ```
-These are 6 equations in 6 unknowns (`q̇⁺` with 5 entries, and λ). Discard the trivial solution `q̇⁺ = q̇⁻`.
+These are 6 equations in 6 unknowns (`q̇⁺` with 5 entries, and λ). Discard the trivial solution `q̇⁺ = q̇⁻`. Closed form, with `M` the mass matrix and `J = ∂φ_i/∂q`:
+`q̇⁺ = q̇⁻ − 2 (J q̇⁻)/(J M⁻¹ Jᵀ) · M⁻¹ Jᵀ`.
+
+**Plastic: foot–board contacts φ11–φ16 (foot corners r8, r9).**
+```
+p |_{τ−}^{τ+} = λ · ∂φ_i/∂q          (p = ∂L/∂q̇)
+Dφ_i(q(τ)) · q̇(τ+) = 0               (no relative normal velocity after impact)
+```
+These are 6 linear equations in 6 unknowns, with a unique solution and no trivial branch. Closed form:
+`q̇⁺ = q̇⁻ − (J q̇⁻)/(J M⁻¹ Jᵀ) · M⁻¹ Jᵀ`.
+This is the elastic formula with the factor 2 replaced by 1. The energy lost is `(J q̇⁻)² / (2 J M⁻¹ Jᵀ) ≥ 0`.
+
+After a plastic impact the foot rests on the surface, and gravity pushes it back in on the next steps. A plastic contact may therefore **re-trigger without separating first**: apply the plastic update again whenever `φ_i ≤ 0` inside its range with `J q̇ < 0`. This approximates resting or sliding contact (frictionless, so the foot can slide along the deck). The contact ends naturally when the board moves away or the foot leaves the active range. Elastic ground contacts keep the rule that they must separate before they can re-trigger.
 
 ## 9. File contracts (do not change without updating every task file)
 
@@ -205,7 +219,7 @@ Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in 
   - no symbolic-vs-closed-form comparison
   - no EL residual
   - no per-impact energy printouts in A
-- A uses the closed-form elastic impact update directly.
+- A uses the closed-form impact updates directly: elastic for the ground, plastic for the foot on the board (§8).
 - B validates energy numerically, with the work computed as `∫F d(−y_T1)`.
 - C's animation draws only the board, foot, ground and push arrow: no impact flashes or labels.
 - Notebooks run headless with `python3 run_nb.py <notebook>`, because nbconvert is not installed.

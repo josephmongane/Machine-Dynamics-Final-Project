@@ -53,7 +53,7 @@ Keep it short: plain code. Load the CSVs with `np.genfromtxt`.
 4. **Key numbers:** one short markdown cell with:
    - peak `y_A`
    - hang time (from the first tail impact, id 5–7, to the next ground impact, ids 1–10)
-   - the time foot 2 lands on the board (first id 11–16)
+   - the time foot 2 lands on the board (first id 11–16), and how long it stays in contact (foot impacts are plastic, so it rests or slides on the board)
    - the number of impacts
 
 To run the notebook headless, use `python3 run_nb.py animate.ipynb`.

@@ -7,7 +7,7 @@ ME 314 final project: a planar (x–y) skateboard **pop and slide**.
 - **Board**: a rigid body (flat deck, angled tail and nose, two trucks, two wheels). Wheels are diamonds for contact and disks for inertia.
 - **Foot 1**: a downward force `F(t)` at the tail tip {T1} (the pop).
 - **Foot 2**: a block of mass `M_foot`, translation only, that lands on the board (the slide).
-- Gravity is −y and the ground is y = 0. Every impact is elastic.
+- Gravity is −y and the ground is y = 0. Ground impacts are elastic. Foot–board impacts are **plastic**: the foot lands and stays on the board rather than bouncing off.
 - `q = [x_A, y_A, theta_A, x_B, y_B]`: the board COM pose {A} and the foot center {B}.
 
 **Scenario.** The board starts **in the air**. Foot 1 drives the tail down so that the **tail is the first thing to hit the ground**, which pops the board. Foot 2 starts higher up and lands on the board **later**, after the pop.

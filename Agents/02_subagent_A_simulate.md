@@ -12,7 +12,8 @@ ME 314 final project: a planar skateboard **pop and slide**.
 - **Board**: a rigid body (deck, tail, nose, two trucks, two diamond wheels).
 - **Foot 1**: a downward force `F(t)` at the tail tip {T1}.
 - **Foot 2**: a block `M_foot`, translation only.
-- Gravity is −y, the ground is y = 0, and every impact is elastic.
+- Gravity is −y and the ground is y = 0.
+- Ground impacts (ids 1–10) are elastic. Foot–board impacts (ids 11–16, foot corners r8/r9) are **plastic**.
 - `q = [x_A, y_A, theta_A, x_B, y_B]`: the board COM pose {A} and the foot center {B}.
 - **Scenario:** the board starts in the air. The push drives the tail into the ground (the pop), and foot 2 lands on the board later.
 
@@ -61,12 +62,22 @@ Each contact point is listed in its local frame (homogeneous `[x, y, 0, 1]`).
 | 13, 14 | foot corners `[w_f/2, -h_f/2]`, `[-w_f/2, -h_f/2]` (B) | y in {T1} − w; active while 0 < x_T1B < l3 |
 | 15, 16 | foot corners `[w_f/2, -h_f/2]`, `[-w_f/2, -h_f/2]` (B) | y in {T2} − w; active while −l3 < x_T2B < 0 |
 
-### Impact update (elastic)
-The mass matrix is `M = diag(M_tot, M_tot, I_zz, M_foot, M_foot)`. With `J = ∂φ_i/∂q`:
+### Impact updates
+The mass matrix is `M = diag(M_tot, M_tot, I_zz, M_foot, M_foot)`, with `J = ∂φ_i/∂q`.
+
+**Ground, ids 1–10 (elastic):**
 ```
 qdot⁺ = qdot⁻ − 2 (J qdot⁻)/(J M⁻¹ Jᵀ) · M⁻¹ Jᵀ
 ```
-This is the solution of the course's impact equations: momentum jump along `∂φ/∂q`, with energy conserved. Note that in one markdown sentence.
+This solves `p|⁺₋ = λ ∂φ/∂q` with energy conserved.
+
+**Foot on board, ids 11–16 (plastic):**
+```
+qdot⁺ = qdot⁻ − (J qdot⁻)/(J M⁻¹ Jᵀ) · M⁻¹ Jᵀ
+```
+This solves `p|⁺₋ = λ ∂φ/∂q` together with `Dφ(q)·qdot⁺ = 0`: the foot leaves the impact with zero normal velocity relative to the board, and energy is lost.
+
+Note both laws in one markdown sentence each.
 
 ## Notebook (`skate.ipynb`)
 Keep it short: plain code and a one-line markdown header per section.
@@ -79,7 +90,8 @@ Keep it short: plain code and a one-line markdown header per section.
 4. **Simulate.** RK4 with step `dt`. After each step, for each φ_i:
    - Trigger an impact when φ_i went from positive to ≤ 0 inside its range, with `J_i·q̇ < 0`.
    - Bisect back to the crossing, apply the impact update, and set `impact_id = i`.
-   - Don't let φ_i retrigger until it has separated.
+   - **Ground contacts (1–10):** don't let φ_i retrigger until it has separated.
+   - **Foot contacts (11–16):** the foot rests on the board after a plastic impact, and gravity pushes it back in. Let these retrigger whenever `φ_i ≤ 0` with `J_i·q̇ < 0`, with no separation needed. This gives sustained, frictionless sliding contact. If a foot contact fires on more than ~50% of steps for a long stretch, that's expected (the foot is resting on the board). Just say so in the notes.
    - Stop the loop if the run takes longer than **300 s wall time**, and keep what has been simulated so far.
 5. **Output.**
    - Write `traj.csv`.
@@ -93,6 +105,7 @@ To run the notebook headless, use `python3 run_nb.py skate.ipynb`, in the backgr
 - **`notes/model_notes.md`**, under 20 lines:
   - **Run status:** `COMPLETE`, or `TIMED OUT at t = …`, plus the wall time.
   - Whether the first ground impact was a tail point.
+  - When the foot first lands, and the time span over which it stays in contact (ids 11–16).
   - The impact list.
   - Any change you made to this brief's model, with the reason.
 
