@@ -36,8 +36,8 @@ ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slid
 ### h1 (vertical offset from {A} up to the deck bottom)
 ```
 M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
-h_b    = [M_tail*(l3*sin(theta_T)) + M_flat*(w/2)] / M_B
-h1     = [M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)
+h_b    = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B   # tail centroid height; theta_T < 0
+h1     = -[M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)   # positive: COM lies below the deck bottom
 ```
 So in {A}: the deck bottom is at y = h1, the deck top at y = h1 + w, and it spans x ∈ [−l2, l2].
 

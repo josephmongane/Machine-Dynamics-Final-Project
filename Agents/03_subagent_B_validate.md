@@ -50,15 +50,15 @@ ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slid
 ### Center of mass (gives h1)
 ```
 M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
-h_b    = [M_tail*(l3*sin(theta_T)) + M_flat*(w/2)] / M_B
+h_b    = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B   # tail centroid height; theta_T < 0
 ybar   = [M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)
-h1     = ybar
+h1     = -ybar   # ybar is measured up from the deck bottom and is negative (COM below the deck)
 ```
 
 ### Mass and inertia
 `M_tot = M_B + 2*M_T + 2*M_w`. `I_zz` about {A} is the sum of:
 - Flat deck: `M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2`
-- Each tail (×2): `M_tail*(l3**2 + w**2)/12 + M_tail*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(theta_T))**2]`
+- Each tail (×2): `(M_tail/2)*(l3**2 + w**2)/12 + (M_tail/2)*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(-theta_T))**2]` (`M_tail` is the mass of **both** tails together, so each tail is `M_tail/2`)
 - Each truck (×2): `M_T*(2*h2**2)/12 + M_T*[l1**2 + (h1 - h2/2)**2]`
 - Each wheel (×2): `M_w*d**2/8 + M_w*[l1**2 + (h1 - h2)**2]`
 

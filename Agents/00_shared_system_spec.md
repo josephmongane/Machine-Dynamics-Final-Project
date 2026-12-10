@@ -41,7 +41,7 @@ q = [x_A, y_A, theta_A, x_B, y_B]      # 5 DOF
 | `g` | gravity |
 | forcing parameters | see §6 |
 
-`h1` is **derived, not a parameter**: it is the vertical offset from {A} to the bottom of the deck, equal to the COM height ȳ (see §3).
+`h1` is **derived, not a parameter**: it is the vertical offset from {A} to the bottom of the deck, equal to −ȳ (see §3).
 
 ## 3. Frames (all transforms are SE(3) 4×4, planar)
 
@@ -56,19 +56,23 @@ Write `T(x,y)` for a pure translation and `R(θ)` for a rotation about z.
 - Tail frames, at the tips of the tail and nose:
   - Intent: start at {A}, go to the bend point at the end of the flat deck, rotate by the kick angle, then go along the tail a distance l3.
   - From the notes: `g_AT1 = T(-l2, h1) · R(theta_T) · T(-l3, 0)`. The notes write the factors in a different order and the translation labels are hard to read, so **VERIFY** that {T1} lands at the upper-left tip of the tail.
-  - `g_AT2` is the mirror image (nose, upper right): `T(+l2, h1) · R(-theta_T) · T(+l3, 0)`. **VERIFY** the signs.
+  - `g_AT2` is the mirror image (nose, upper right): `T(+l2, h1) · R(-theta_T) · T(+l3, 0)`. **VERIFY** the signs. (Subagent 0 confirmed both tips land correctly with `theta_T < 0`.)
 - `g_sX = g_sA · g_AX` for any board frame X.
 
 ### Center of mass (in the deck-attached frame {A'}, used to locate {A})
 
 ```
 M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
-h_b    = [M_tail*(l3*sin(theta_T)) + M_flat*(w/2)] / M_B
-ybar   = [M_B*h_b - M_T*(h2/2) - M_w*h2] / (M_B + M_T + M_w)
+h_b    = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B   # tail centroid height; theta_T < 0
+ybar   = [M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)
 xbar   = 0       (by symmetry)
-h1     = ybar
+h1     = -ybar   # ybar is measured up from the deck bottom and is negative (COM below the deck)
 ```
-**VERIFY**: the notes count one truck and one wheel. With two of each, use `2*M_T` and `2*M_w` in both the numerator and the denominator. Use the same convention as in the inertia (§4), and state which one you chose.
+**Resolved** (Subagent 0 run, 2026-12-09):
+- Two trucks and two wheels (`2*M_T`, `2*M_w`). The notes counted one of each.
+- `h1 = -ybar`. Taken literally, `h1 = ybar` from the notes is negative.
+- The tail term in `h_b` uses the tail centroid height `(l3/2)*sin(-theta_T) + w/2`. The notes used the tip height `l3*sin(theta_T)`.
+- `theta_T < 0`, so that the tails kick up under the §3 transforms.
 
 ## 4. Mass and inertia
 
@@ -77,7 +81,7 @@ Total board mass: `M_tot = M_B + 2*M_T + 2*M_w`.
 Planar rotational inertia about {A}, from the parallel-axis theorem (`I' = I + m r^2`), summed over the parts:
 
 - Flat deck: `M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2`
-- Each tail (×2): `M_tail*(l3**2 + w**2)/12 + M_tail*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(theta_T))**2]`
+- Each tail (×2): `(M_tail/2)*(l3**2 + w**2)/12 + (M_tail/2)*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(-theta_T))**2]` (`M_tail` is the mass of **both** tails together, so each tail is `M_tail/2`)
 - Each truck (×2): `M_T*(2*h2**2)/12 + M_T*[l1**2 + (h1 - h2/2)**2]`
 - Each wheel (×2): disk inertia `+ M_w*[l1**2 + (h1 - h2)**2]`
   - **VERIFY**: the notes give `M_w*pi*d**4/64`, which is an *area* moment, not a mass moment. The mass moment of a disk of diameter d is `M_w*d**2/8`. Use the latter unless the student says otherwise.
@@ -131,8 +135,8 @@ Let `ey = [0,1,0,0]`.
 | φ5–φ7 | tail points r4, r5, r6 vs ground | `ey · g_sT1 · r_k = 0` |
 | φ8–φ10 | nose points (−r4 mirrored, r5, r7) vs ground | `ey · g_sT2 · r_k = 0` |
 | φ11–φ12 | foot corners r9, r8 vs deck top | `ey · g_AB · r_k = h1 + w`, active only while `-l2 - w_f/2 < x_AB < l2 + w_f/2` |
-| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k = w*cos(theta_T)`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
-| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k = w*cos(theta_T)`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
+| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k = w`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
+| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k = w`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
 
 Here `g_AB = inv(g_sA)·g_sB` and `x_AB = [1,0,0,0]·g_AB·[0,0,0,1]ᵀ` (the same pattern applies for T1 and T2).
 

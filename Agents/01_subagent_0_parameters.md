@@ -39,21 +39,21 @@ Your output, `param.csv`, is the only input the later agents receive about the p
 - Wheel centers: `g_Aw1 = T(-l1, h1 - h2)` (rear), `g_Aw2 = T(+l1, h1 - h2)` (front).
 - Tail tip (upper left): `g_AT1 = T(-l2, h1) · R(theta_T) · T(-l3, 0)`. Nose tip (upper right): `g_AT2 = T(+l2, h1) · R(-theta_T) · T(+l3, 0)`.
 - `g_sX = g_sA · g_AX` for any board frame X.
-- **VERIFY**: the wheel y-offset sign and the tail/nose transform factor order and signs come from handwritten notes and are uncertain. Plot the frame origins at your initial condition and confirm {T1} sits at the upper-left tail tip, {T2} at the upper-right nose tip, and the wheels below the deck. Choose the sign of `theta_T` that makes the tail kick *up* under these transforms. Record what you decided in `param_notes.md`.
+- **VERIFY**: the wheel y-offset sign and the tail/nose transform factor order and signs come from handwritten notes and are uncertain. Plot the frame origins at your initial condition and confirm {T1} sits at the upper-left tail tip, {T2} at the upper-right nose tip, and the wheels below the deck. Under these transforms the tails kick *up* only when `theta_T < 0`. Record what you decided in `param_notes.md`.
 
 ### Center of mass (locates {A}; gives h1)
 ```
 M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
-h_b    = [M_tail*(l3*sin(theta_T)) + M_flat*(w/2)] / M_B
+h_b    = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B   # tail centroid height; theta_T < 0
 ybar   = [M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)
-h1     = ybar          (xbar = 0 by symmetry)
+h1     = -ybar   # ybar is measured up from the deck bottom and is negative (COM below the deck); xbar = 0 by symmetry
 ```
 (The notes counted one truck and one wheel; this project uses two of each.)
 
 ### Mass and inertia (for the sanity-check printout)
 `M_tot = M_B + 2*M_T + 2*M_w`. `I_zz` about {A} is the sum of:
 - Flat deck: `M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2`
-- Each tail (×2): `M_tail*(l3**2 + w**2)/12 + M_tail*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(theta_T))**2]`
+- Each tail (×2): `(M_tail/2)*(l3**2 + w**2)/12 + (M_tail/2)*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(-theta_T))**2]` (`M_tail` is the mass of **both** tails together, so each tail is `M_tail/2`)
 - Each truck (×2): `M_T*(2*h2**2)/12 + M_T*[l1**2 + (h1 - h2/2)**2]`
 - Each wheel (×2): `M_w*d**2/8 + M_w*[l1**2 + (h1 - h2)**2]`
 
@@ -77,8 +77,8 @@ Foot (frame B):             r8 = [ w_f/2, -h_f/2, 0, 1]   r9 = [-w_f/2, -h_f/2, 
 | φ5–φ7 | tail points r4, r5, r6 vs ground | `ey · g_sT1 · r_k` |
 | φ8–φ10 | nose points (−r4 mirrored, r5, r7) vs ground | `ey · g_sT2 · r_k` |
 | φ11–φ12 | foot corners r9, r8 vs deck top | `ey · g_AB · r_k − (h1 + w)`, active only while `-l2 - w_f/2 < x_AB < l2 + w_f/2` |
-| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k − w*cos(theta_T)`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
-| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k − w*cos(theta_T)`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
+| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k − w`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
+| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k − w`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
 
 `g_AB = inv(g_sA)·g_sB` and `x_AB = [1,0,0,0]·g_AB·[0,0,0,1]ᵀ` (same pattern for T1 and T2).
 
@@ -90,7 +90,7 @@ A force at {T1}, straight down in the world frame, magnitude `F(t) ≥ 0`, which
 ## Tasks
 
 1. **Board geometry.** Use a real street skateboard (about 80 cm long, 20 cm wide; the model is planar, so width only matters for mass). Starting points, all adjustable:
-   - `2*(l2 + l3) ≈ 0.80 m`, with `l3 ≈ 0.07–0.09 m` and `theta_T ≈ 15–20°` (in radians, with the sign that makes the tail kick *up* under the transforms above).
+   - `2*(l2 + l3) ≈ 0.80 m`, with `l3 ≈ 0.07–0.09 m` and `theta_T ≈ −15° to −20°`, in radians and **negative** so the tail kicks *up* under the transforms above.
    - `w ≈ 0.012 m`, `l1 ≈ 0.20–0.23 m`, `h2 ≈ 0.05–0.06 m`, `d ≈ 0.052–0.056 m`.
 2. **Masses.** Deck `M_B ≈ 1.2–1.6 kg`, truck `M_T ≈ 0.3–0.4 kg`, wheel `M_w ≈ 0.1–0.2 kg` (each wheel in the plane stands for a pair). For `M_foot`, use the effective mass of a sliding foot and lower leg, roughly **3–8 kg**. State your assumption.
 3. **Foot dimensions.** `w_f ≈ 0.10 m` (the contact patch at the ball of the foot), `h_f ≈ 0.08 m`.
