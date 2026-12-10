@@ -1,6 +1,6 @@
 # Shared System Spec: Skateboard Pop and Slide (ME 314 Final Project)
 
-**Orchestrator ("elephant") reference. Subagents do not read this file.** This is the master copy of the model, the notation and the file contracts. Each task file (`01_…` to `04_…`) is a self-contained "goldfish" brief that inlines only the parts of this spec that its subagent needs. When the model changes, edit this file **and** every brief that repeats the changed section (see §11).
+**Orchestrator ("elephant") reference. Subagents do not read this file.** This is the master copy of the model, the notation and the file contracts. Each task file (`01_…` to `04_…`) is a self-contained "goldfish" brief that inlines only the parts of this spec that its subagent needs. When the model changes, edit this file **and** every brief that repeats the changed section (see §12).
 
 The derivations come from the student's handwritten notes. Where a note below says **VERIFY**, the transcription is uncertain or the note may contain an error. Check the geometry numerically (plot the frames) before relying on it, and record what you decided in a markdown cell.
 
@@ -120,8 +120,8 @@ Contact points in the local frame (homogeneous 4-vectors):
 Wheel diamond (frame w_i):  r1 = [0, -d/2, 0, 1]  (bottom)
                             r2 = [-d/2, 0, 0, 1] (left)   r3 = [d/2, 0, 0, 1] (right)
 Tail (frame T1):            r4 = [l3, 0, 0, 1]   r5 = [0, 0, 0, 1]
-                            r6 = [-w*sin(theta_T), w*cos(theta_T), 0, 1]
-                            r7 = [ w*sin(theta_T), w*cos(theta_T), 0, 1]
+                            r6 = [0, w, 0, 1]   (tip top, in T1)
+                            r7 = [0, w, 0, 1]   (tip top, in T2)
 Foot (frame B):             r8 = [ w_f/2, -h_f/2, 0, 1]   r9 = [-w_f/2, -h_f/2, 0, 1]
 ```
 Let `ey = [0,1,0,0]`.
@@ -135,8 +135,8 @@ Let `ey = [0,1,0,0]`.
 | φ5–φ7 | tail points r4, r5, r6 vs ground | `ey · g_sT1 · r_k = 0` |
 | φ8–φ10 | nose points (−r4 mirrored, r5, r7) vs ground | `ey · g_sT2 · r_k = 0` |
 | φ11–φ12 | foot corners r9, r8 vs deck top | `ey · g_AB · r_k = h1 + w`, active only while `-l2 - w_f/2 < x_AB < l2 + w_f/2` |
-| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k = w`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
-| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k = w`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
+| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k = w`, active only while `0 < x_T1B < l3` |
+| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k = w`, active only while `-l3 < x_T2B < 0` |
 
 Here `g_AB = inv(g_sA)·g_sB` and `x_AB = [1,0,0,0]·g_AB·[0,0,0,1]ᵀ` (the same pattern applies for T1 and T2).
 
@@ -157,6 +157,7 @@ These are 6 equations in 6 unknowns (`q̇⁺` with 5 entries, and λ). Discard t
 ### `param.csv`, written by Subagent 0
 Two columns with header `name,value`, one row per scalar. It must include every name in §2 plus:
 ```
+b                                  # deck width, documentation only (sets the masses)
 F_peak, t_push, F_shape            # F_shape: 0 = half-sine pulse, 1 = constant (rectangular) pulse
 t0, tf, dt
 x_A0, y_A0, theta_A0, x_B0, y_B0
@@ -173,10 +174,16 @@ t,x_A,y_A,theta_A,x_B,y_B,xdot_A,ydot_A,thetadot_A,xdot_B,ydot_B,F,impact_id
 - `impact_id` is 0 when there is no impact on that step and 1–16 when an impact update was applied on that step.
 
 ### `notes/param_notes.md`, written by Subagent 0
-Each value with a justification, the sanity-check output, and any geometry/sign decision (e.g. the sign of `theta_T`). Read by Subagent A.
+A short table of the values, plus the free-flight estimates of the tail-strike time and the foot-landing time. Under 40 lines. Read by Subagent A.
 
 ### `notes/model_notes.md`, written by Subagent A
-Starts with a **Run status** line: `COMPLETE` or `TIMED OUT at t = …` (simulation wall-time limit 300 s, symbolic-step limit 120 s), with the wall times and any fallback used. Then the final form of every VERIFY item and every other deviation from the spec: decisions only, no code. Read by Subagents B and C, who otherwise rebuild the geometry from their own briefs and cannot see `skate.ipynb`.
+Under 20 lines:
+- the **Run status** (`COMPLETE`, or `TIMED OUT at t = …` under the 300 s simulation wall-time limit) and the wall time
+- whether the first ground impact was a tail point
+- the impact list
+- any model change, with the reason
+
+Read by Subagents B and C, who cannot see `skate.ipynb`.
 
 ## 10. Execution order
 
@@ -184,7 +191,26 @@ Starts with a **Run status** line: `COMPLETE` or `TIMED OUT at t = …` (simulat
 Subagent 0  →  Subagent A  →  { Subagent B , Subagent C }   (B and C run in parallel)
 ```
 
-## 11. Elephant / goldfish structure
+## 11. Scenario and output style (2026-12-10 revision)
+
+**Scenario.**
+- The board starts **in the air**, with the lowest wheel about 5–15 cm up.
+- The deck is slightly narrower (`b ≈ 0.18 m`, `M_B` scaled down).
+- Foot 1's push is tuned so that the **tail hits the ground first** (the pop). Subagent 0 checks this with a free-flight integration.
+- Foot 2 starts 0.2–0.5 m above the deck and lands on the board **after** the pop.
+
+**Output style.**
+- The briefs ask for short, plain code and keep the plots, but drop the extra self-checks:
+  - no drop test
+  - no symbolic-vs-closed-form comparison
+  - no EL residual
+  - no per-impact energy printouts in A
+- A uses the closed-form elastic impact update directly.
+- B validates energy numerically, with the work computed as `∫F d(−y_T1)`.
+- C's animation draws only the board, foot, ground and push arrow: no impact flashes or labels.
+- Notebooks run headless with `python3 run_nb.py <notebook>`, because nbconvert is not installed.
+
+## 12. Elephant / goldfish structure
 
 The orchestrator (elephant) holds this spec and the run history. Each subagent (goldfish) starts cold with only its brief and its input files, and passes state on only through output files.
 
@@ -195,4 +221,9 @@ The orchestrator (elephant) holds this spec and the run history. Each subagent (
 | `03_subagent_B_validate.md` | §1–§6, §8 ground φ1–φ10 only, §9 traj.csv | `param.csv`, `traj.csv`, `notes/model_notes.md` (not `skate.ipynb`) | `validate.ipynb`, `plots/validate_*.png` |
 | `04_subagent_C_animate.md` | §1, §2, §3, §8 contact points and impact ids, §9 traj.csv | `param.csv`, `traj.csv`, `notes/model_notes.md`, `animate.ipynb` sample | `animate.ipynb`, `plots/*` |
 
-Defaults already resolved in the briefs, so the goldfish all agree: two trucks and two wheels in the COM (`2*M_T`, `2*M_w`); wheel inertia `M_w*d**2/8`; wheel y-offset `h1 - h2`; `F_ext` taken with respect to q̇, with the force rotated into {T1}; deck-top threshold `h1 + w`. The tail/nose transforms remain VERIFY items: A settles them and records the result in `notes/model_notes.md`.
+All earlier VERIFY items are now resolved and written into the briefs:
+- two trucks and two wheels in the COM; `h1 = -ybar`; tail centroid height in `h_b`; `M_tail/2` per tail in `I_zz`; wheel inertia `M_w*d**2/8`
+- wheel y-offset `h1 - h2`
+- `theta_T < 0`, with the tail and nose transforms as written
+- `F_ext = J_T1ᵀ[0, −F]`
+- deck-top threshold `h1 + w`; tail and nose tops at `w` in their own frames, with r6/r7 = `[0, w]` and the ranges above

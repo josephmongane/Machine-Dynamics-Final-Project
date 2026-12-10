@@ -2,128 +2,87 @@
 
 This brief is self-contained. You do not need any other file in `Agents/`.
 
-## Project context
-ME 314 final project: a planar (x–y) simulation of a skateboard **pop and slide**.
-- **Board**: a rigid body made up of a flat deck, two angled tails (tail and nose), two trucks and two wheels. Each wheel is a **diamond** for contact purposes and a **disk** for inertia.
-- **Foot 1**: not a body. It is a time-varying downward force `F(t)` applied at the tail tip frame {T1}. It produces the "pop".
-- **Foot 2**: a rigid rectangular block of mass `M_foot`, translation only (no rotation). It moves with an initial velocity and hits the top of the board. This collision stands in for the "slide".
-- Gravity `g` points in −y. The ground is the line y = 0 in the world frame {s}. Every impact is elastic.
-- Configuration: `q = [x_A, y_A, theta_A, x_B, y_B]` (5 DOF). `x_A, y_A, theta_A` is the pose of board frame {A} (the board COM) in {s}; `x_B, y_B` is the center of the foot-2 block in {s}.
+## Context
+ME 314 final project: a planar (x–y) skateboard **pop and slide**.
+- **Board**: a rigid body (flat deck, angled tail and nose, two trucks, two wheels). Wheels are diamonds for contact and disks for inertia.
+- **Foot 1**: a downward force `F(t)` at the tail tip {T1} (the pop).
+- **Foot 2**: a block of mass `M_foot`, translation only, that lands on the board (the slide).
+- Gravity is −y and the ground is y = 0. Every impact is elastic.
+- `q = [x_A, y_A, theta_A, x_B, y_B]`: the board COM pose {A} and the foot center {B}.
 
-Your output, `param.csv`, is the only input the later agents receive about the physical setup. They load every value from it by name.
+**Scenario.** The board starts **in the air**. Foot 1 drives the tail down so that the **tail is the first thing to hit the ground**, which pops the board. Foot 2 starts higher up and lands on the board **later**, after the pop.
 
-## Model you need
+## Model
 
 ### Parameters
 | Name | Meaning |
 |---|---|
 | `w` | deck thickness |
-| `l1` | horizontal distance from {A} to each wheel/truck center |
-| `l2` | half-length of the flat deck (from {A} to the start of the tail bend) |
-| `l3` | length of each angled tail |
-| `h2` | height of the truck (deck bottom to wheel center) |
-| `d` | wheel diamond width (corner to corner) |
-| `theta_T` | angle of the tail/nose kick relative to the deck |
-| `M_B` | deck mass (flat part plus the two tails) |
-| `M_T` | mass of one truck |
-| `M_w` | mass of one wheel |
-| `M_foot` | mass of foot 2 |
-| `h_f`, `w_f` | height and width of the foot block |
+| `b` | deck width (documentation only; sets the masses) |
+| `l1` | horizontal distance from {A} to each truck/wheel |
+| `l2` | half-length of the flat deck |
+| `l3` | length of each tail |
+| `h2` | truck height (deck bottom to wheel center) |
+| `d` | wheel diamond width |
+| `theta_T` | tail kick angle, **negative** (the tails kick up only when `theta_T < 0`) |
+| `M_B`, `M_T`, `M_w` | deck mass, mass of one truck, mass of one wheel |
+| `M_foot`, `w_f`, `h_f` | foot-2 mass, width and height |
 | `g` | gravity |
 
-`h1` is **derived, not a parameter** (see the COM formula below). Do not write it to `param.csv`.
-
-### Frames (planar SE(3), 4×4)
-`T(x,y)` is a pure translation, `R(θ)` a rotation about z.
-- `g_sA = T(x_A, y_A) · R(theta_A)`. `g_sB = T(x_B, y_B)`.
-- Wheel centers: `g_Aw1 = T(-l1, h1 - h2)` (rear), `g_Aw2 = T(+l1, h1 - h2)` (front).
-- Tail tip (upper left): `g_AT1 = T(-l2, h1) · R(theta_T) · T(-l3, 0)`. Nose tip (upper right): `g_AT2 = T(+l2, h1) · R(-theta_T) · T(+l3, 0)`.
-- `g_sX = g_sA · g_AX` for any board frame X.
-- **VERIFY**: the wheel y-offset sign and the tail/nose transform factor order and signs come from handwritten notes and are uncertain. Plot the frame origins at your initial condition and confirm {T1} sits at the upper-left tail tip, {T2} at the upper-right nose tip, and the wheels below the deck. Under these transforms the tails kick *up* only when `theta_T < 0`. Record what you decided in `notes/param_notes.md`.
-
-### Center of mass (locates {A}; gives h1)
+### Geometry
+`T(x,y)` is a translation and `R(θ)` a rotation, both as 4×4 planar SE(3).
 ```
-M_flat = M_B * l2/(l2+l3)      M_tail = M_B * l3/(l3+l2)
-h_b    = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B   # tail centroid height; theta_T < 0
-ybar   = [M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)
-h1     = -ybar   # ybar is measured up from the deck bottom and is negative (COM below the deck); xbar = 0 by symmetry
+M_flat = M_B*l2/(l2+l3)        M_tail = M_B*l3/(l2+l3)     # M_tail = both tails together
+h_b  = [M_tail*((l3/2)*sin(-theta_T) + w/2) + M_flat*(w/2)] / M_B
+h1   = -[M_B*h_b - 2*M_T*(h2/2) - 2*M_w*h2] / (M_B + 2*M_T + 2*M_w)    # deck bottom height above {A}, > 0
+M_tot = M_B + 2*M_T + 2*M_w
+
+g_sA  = T(x_A, y_A) R(theta_A)        g_sB = T(x_B, y_B)
+g_Aw1 = T(-l1, h1-h2)                 g_Aw2 = T(l1, h1-h2)                      # wheel centers
+g_AT1 = T(-l2, h1) R(theta_T) T(-l3, 0)    g_AT2 = T(l2, h1) R(-theta_T) T(l3, 0)  # tail and nose tips
 ```
-(The notes counted one truck and one wheel; this project uses two of each.)
-
-### Mass and inertia (for the sanity-check printout)
-`M_tot = M_B + 2*M_T + 2*M_w`. `I_zz` about {A} is the sum of:
-- Flat deck: `M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2`
-- Each tail (×2): `(M_tail/2)*(l3**2 + w**2)/12 + (M_tail/2)*[(l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(-theta_T))**2]` (`M_tail` is the mass of **both** tails together, so each tail is `M_tail/2`)
-- Each truck (×2): `M_T*(2*h2**2)/12 + M_T*[l1**2 + (h1 - h2/2)**2]`
-- Each wheel (×2): `M_w*d**2/8 + M_w*[l1**2 + (h1 - h2)**2]`
-
-### Contact functions φ (for the initial-condition check)
-Each φ is the y-coordinate of a contact point minus its threshold; contact happens at 0, and **every φ must be > 0 at t0**.
-
-Contact points in local frames (homogeneous 4-vectors), `ey = [0,1,0,0]`:
+`I_zz` about {A}:
 ```
-Wheel diamond (frame w_i):  r1 = [0, -d/2, 0, 1] (bottom)  r2 = [-d/2, 0, 0, 1] (left)  r3 = [d/2, 0, 0, 1] (right)
-Tail (frame T1):            r4 = [l3, 0, 0, 1]   r5 = [0, 0, 0, 1]
-                            r6 = [-w*sin(theta_T), w*cos(theta_T), 0, 1]
-                            r7 = [ w*sin(theta_T), w*cos(theta_T), 0, 1]
-Foot (frame B):             r8 = [ w_f/2, -h_f/2, 0, 1]   r9 = [-w_f/2, -h_f/2, 0, 1]
+  M_flat*(4*l2**2 + w**2)/12 + M_flat*(h1 + w/2)**2
++ 2*[ (M_tail/2)*(l3**2 + w**2)/12 + (M_tail/2)*((l2 + (l3/2)*cos(theta_T))**2 + (h1 + w/2 + (l3/2)*sin(-theta_T))**2) ]
++ 2*[ M_T*(2*h2**2)/12 + M_T*(l1**2 + (h1 - h2/2)**2) ]
++ 2*[ M_w*d**2/8 + M_w*(l1**2 + (h1 - h2)**2) ]
 ```
-| # | Contact | φ (= 0 at contact) |
-|---|---|---|
-| φ1 | rear wheel left corner vs ground | `ey · g_sw1 · r2` |
-| φ2 | rear wheel bottom vs ground | `ey · g_sw1 · r1` |
-| φ3 | front wheel right corner vs ground | `ey · g_sw2 · r3` |
-| φ4 | front wheel bottom vs ground | `ey · g_sw2 · r1` |
-| φ5–φ7 | tail points r4, r5, r6 vs ground | `ey · g_sT1 · r_k` |
-| φ8–φ10 | nose points (−r4 mirrored, r5, r7) vs ground | `ey · g_sT2 · r_k` |
-| φ11–φ12 | foot corners r9, r8 vs deck top | `ey · g_AB · r_k − (h1 + w)`, active only while `-l2 - w_f/2 < x_AB < l2 + w_f/2` |
-| φ13–φ14 | foot corners r8, r9 vs tail top | `ey · g_T1B · r_k − w`, active only while `-w*sin(theta_T) < x_T1B < l3 - w*sin(theta_T)` |
-| φ15–φ16 | foot corners r8, r9 vs nose top | `ey · g_T2B · r_k − w`, active only while `-l3 + w*sin(theta_T) < x_T2B < w*sin(theta_T)` |
 
-`g_AB = inv(g_sA)·g_sB` and `x_AB = [1,0,0,0]·g_AB·[0,0,0,1]ᵀ` (same pattern for T1 and T2).
+### Ground contact points
+Each φ is the height above the ground of a contact point.
+- **Wheels** (frames w1, w2): bottom `[0, -d/2]`, left `[-d/2, 0]`, right `[d/2, 0]`.
+- **Tail and nose** (frames T1, T2):
+  - tip bottom `[0, 0]`
+  - tip top `[0, w]`
+  - tail bend `[l3, 0]` in T1, nose bend `[-l3, 0]` in T2
+- **Contact ids:**
+  - wheels are 1–4: rear left, rear bottom, front right, front bottom
+  - tail points are 5–7: bend, tip bottom, tip top
+  - nose points are 8–10: the same order as the tail
 
-### Forcing (foot 1)
-A force at {T1}, straight down in the world frame, magnitude `F(t) ≥ 0`, which must be zero after a finite time `t_push`:
-- `F_shape = 0` (half-sine): `F(t) = F_peak*sin(pi*t/t_push)` for `0 ≤ t ≤ t_push`, else 0.
-- `F_shape = 1` (rectangular): `F(t) = F_peak` for `0 ≤ t ≤ t_push`, else 0.
+### Forcing
+`F(t) = F_peak*sin(pi*t/t_push)` for `0 ≤ t ≤ t_push`, and 0 afterward (`F_shape = 0`). Use `F_shape = 1` for a constant `F_peak` over the same interval. The force points straight down at {T1}.
 
 ## Tasks
+1. **Board.** A street deck about 0.80 m long, slightly **narrower** than the usual 0.20 m: `b ≈ 0.18 m`. Scale `M_B` with width (about 1.2 kg). Keep `w ≈ 0.012`, `l1 ≈ 0.21`, `l3 ≈ 0.08`, `h2 ≈ 0.055`, `d ≈ 0.054`, `theta_T ≈ -0.30`. Use `M_T ≈ 0.35` and `M_w ≈ 0.2`.
+2. **Foot 2.** `M_foot ≈ 3–8 kg`, `w_f ≈ 0.10`, `h_f ≈ 0.08`.
+3. **Initial board state.** The board starts elevated, with the lowest wheel about 5–15 cm above the ground. It may start with a small tail-down tilt (`theta_A0 > 0`) if that helps the tail land first. Board velocities are 0 or small.
+4. **Forcing.** Choose `F_peak` and `t_push` so that the **first ground contact is a tail point (id 5, 6 or 7)**, not a wheel. Keep `F_peak` at or below about 2× body weight (~1600 N).
+5. **Foot 2 start.** Start foot 2 well above the deck, roughly 0.2–0.5 m, with a forward `xdot_B0` so that it **lands on the deck after the tail strike**. It must still be over the board when it gets there.
+6. **Timing.** `t0 = 0`, `tf ≈ 1.0–1.5 s`, `dt = 5e-4`.
+7. **One check script, `param_check.py`.** Integrate the board and the foot in free flight with the push and gravity, using no contacts: Newton's law for the COM, `I_zz·θ̈ = (r_T1 × F)_z` for rotation, and simple Euler steps. It should report:
+   - the first ground contact id and its time, which must be 5–7
+   - the time at which foot 2 first reaches the deck top, which must come after that, and its x at that moment, which must be within ±l2 of x_A
+   - a plot of the board and foot at t = 0 and at the tail strike, saved to `plots/param_geometry.png`
 
-1. **Board geometry.** Use a real street skateboard (about 80 cm long, 20 cm wide; the model is planar, so width only matters for mass). Starting points, all adjustable:
-   - `2*(l2 + l3) ≈ 0.80 m`, with `l3 ≈ 0.07–0.09 m` and `theta_T ≈ −15° to −20°`, in radians and **negative** so the tail kicks *up* under the transforms above.
-   - `w ≈ 0.012 m`, `l1 ≈ 0.20–0.23 m`, `h2 ≈ 0.05–0.06 m`, `d ≈ 0.052–0.056 m`.
-2. **Masses.** Deck `M_B ≈ 1.2–1.6 kg`, truck `M_T ≈ 0.3–0.4 kg`, wheel `M_w ≈ 0.1–0.2 kg` (each wheel in the plane stands for a pair). For `M_foot`, use the effective mass of a sliding foot and lower leg, roughly **3–8 kg**. State your assumption.
-3. **Foot dimensions.** `w_f ≈ 0.10 m` (the contact patch at the ball of the foot), `h_f ≈ 0.08 m`.
-4. **Forcing F(t)** for foot 1:
-   - Default: half-sine pulse (`F_shape = 0`).
-   - Reasonable starting values: `F_peak ≈ 600–1200 N` (about 1–1.5× body weight) and `t_push ≈ 0.03–0.08 s`.
-   - Also record a physical **upper bound** for later optimization: `F_peak_max` (about 2× body weight) and `v_foot_max` (about 3 m/s), as extra rows.
-5. **Initial conditions.**
-   - The board is level or nearly so (`theta_A0 ≈ 0`) and lifted slightly so that **every ground φ (φ1–φ10) is > 0 at t0**, with a small clearance (about 1–5 mm). Only one contact may happen first (the design avoids simultaneous impacts). Compute `y_A0` from the geometry rather than guessing it: the lowest wheel point must sit just above y = 0.
-   - Foot 2 starts above the board near the front truck. It must be clear of the deck (φ11–φ16 above threshold), positioned so the rising nose/deck will meet it after the pop.
-   - Initial board velocities are 0. Give foot 2 a velocity directed forward and slightly up or down (e.g. `xdot_B0 ≈ 1.0`, `ydot_B0 ≈ 0`), and justify your choice.
-6. **Timing.** `t0 = 0` and `tf ≈ 1.0–1.5 s` (long enough for the board to land). Keep `dt ≤ 1e-3`, and smaller if impacts are missed.
-7. **Sanity check** in a short script or notebook cell. With your values:
-   - Compute `h1` and confirm it is positive and sensible.
-   - Plot the frame origins at t0 and confirm the geometry (see VERIFY above).
-   - Evaluate all 16 φ at the initial condition and confirm that none is in penetration.
-   - Print `M_tot`, `I_zz`, `h1` and the φ values.
+   Adjust the parameters until all three pass.
 
-## Output contract: `param.csv`
-Two columns with header `name,value`, one row per scalar, SI units (m, kg, s, N, rad). It must include every name in the parameter table plus:
-```
-F_peak, t_push, F_shape            # F_shape: 0 = half-sine pulse, 1 = rectangular pulse
-F_peak_max, v_foot_max             # optimization bounds
-t0, tf, dt
-x_A0, y_A0, theta_A0, x_B0, y_B0
-xdot_A0, ydot_A0, thetadot_A0, xdot_B0, ydot_B0
-```
-Use exactly these names. Downstream agents look values up by name.
-
-## Deliverables
-- `param.csv` in the format above.
-- `notes/param_notes.md`: each value with a one-line justification, the sanity-check output, and any geometry/sign decision you made on a VERIFY item.
-
-## Do not
-- Rename any parameter or change the `name,value` format.
-- Choose initial conditions that start any contact in penetration.
+## Outputs
+- **`param.csv`**: header `name,value`, one scalar per row, SI units. It holds:
+  - every parameter above
+  - `F_peak, t_push, F_shape`
+  - `t0, tf, dt`
+  - `x_A0, y_A0, theta_A0, x_B0, y_B0`
+  - `xdot_A0, ydot_A0, thetadot_A0, xdot_B0, ydot_B0`
+- **`notes/param_notes.md`**: a short table of the values, the tail-strike time and the foot landing time. Keep it under 40 lines.
