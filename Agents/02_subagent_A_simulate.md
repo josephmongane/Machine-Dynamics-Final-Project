@@ -36,6 +36,7 @@ Follow these sections in order, each starting with a markdown header cell.
 
 ### 6. Impact updates (one per φ_i, i = 1…16)
 - Replace `q̇` with dummy symbols `qdot_minus` and `qdot_plus`.
+- Create phi_func - a function to check phi
 - Compute `dLdqdot`, the Hamiltonian expression `H = dLdqdot·q̇ − L`, and `dphi_i/dq`.
 - Equations (spec §8): `dLdqdot(q̇⁺) − dLdqdot(q̇⁻) = λ_i · dphi_i/dq` and `H(q̇⁺) = H(q̇⁻)`.
 - Solving all 16 symbolically may be slow. Two acceptable approaches:
